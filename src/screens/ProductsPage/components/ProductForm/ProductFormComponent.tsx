@@ -125,7 +125,7 @@ const ProductFormComponent: React.FC<ProductPropsType> = ({ uuid, productParams,
     }, []);
 
     const analogueOptions = useMemo(() => {
-        return products.map(item => { return { value: item.uuid, label: item.name } })
+        return (products || []).map(item => { return { value: item.uuid, label: item.name } })
     }, [products]);
 
 

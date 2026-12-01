@@ -25,7 +25,7 @@ type ProductPropsType = {
 const ProductForm: React.FC<ProductPropsType> = ({ uuid, products = null, onClose, onCloseSuccess }) => {
     const [productParams, setProductParams] = useState<ProductParamsType | null>(null);
     const [productData, setProductData] = useState<SingleProductType | null>(null);
-    const [productsList, setProductsList] = useState<ProductType[] | null>(products);
+    const [productsList, setProductsList] = useState<ProductType[] | null>(products || []);
     const [forbiddenTabs, setForbiddenTabs] = useState<string[] | null>(null);
 
     const { tenantData: { alias } } = useTenant();
@@ -153,7 +153,7 @@ const ProductForm: React.FC<ProductPropsType> = ({ uuid, products = null, onClos
             const res: ApiResponse = await getProducts(superUser && ui ? { ...requestData, ui } : requestData);
 
             if (res && "data" in res) {
-                setProductsList(res.data);
+                setProductsList(res.data || []);
             } else {
                 console.error("API did not return expected data");
             }
