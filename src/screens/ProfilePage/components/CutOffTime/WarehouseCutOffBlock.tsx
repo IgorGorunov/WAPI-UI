@@ -7,7 +7,8 @@ type WarehouseBlockPropsType = {
     warehouseCutoffs: CutOffDataType[];
 }
 
-const formatTime = (timeStr: string) => {
+const formatTime = (timeStr?: string) => {
+    if (!timeStr) return '';
     // return timeStr.slice(0, -3)
     return timeStr.split(':').length === 3
         ? timeStr.substring(0, timeStr.lastIndexOf(':'))
@@ -16,15 +17,18 @@ const formatTime = (timeStr: string) => {
 }
 
 const WarehouseCutOffBlock: React.FC<WarehouseBlockPropsType> = ({warehouseCutoffs}) => {
-    if (!warehouseCutoffs || warehouseCutoffs.length == 0) return null;
+    if (!Array.isArray(warehouseCutoffs) || warehouseCutoffs.length == 0) return null;
 
     const warehouse = warehouseCutoffs[0];
+    const sortedCutoffs = [...warehouseCutoffs].sort((a, b) =>
+        (a.courierService?.name || '') < (b.courierService?.name || '') ? -1 : 1
+    );
 
     return (
         <div className={`${styles['cutoff-times__warehouse']} card`}>
             <p className={styles['cutoff-times__warehouse-title']}>
-                <span className={`fi fi-${warehouse.warehouse.country.toLowerCase()} flag-icon ${styles['cutoff-times__warehouse-flag']}`}></span>
-                <span className={styles['cutoff-times__warehouse-name']}>{warehouse.warehouse.name}</span>
+                <span className={`fi fi-${(warehouse.warehouse?.country || '').toLowerCase()} flag-icon ${styles['cutoff-times__warehouse-flag']}`}></span>
+                <span className={styles['cutoff-times__warehouse-name']}>{warehouse.warehouse?.name}</span>
                 <span className={`${styles['cutoff-times__warehouse-open-from']}`}>(opens at {formatTime(warehouse.workingTimeBegin)} local time)</span>
             </p>
 
@@ -38,9 +42,9 @@ const WarehouseCutOffBlock: React.FC<WarehouseBlockPropsType> = ({warehouseCutof
                         </tr>
                     </thead>
                     <tbody>
-                        {warehouseCutoffs.sort((a, b) => a.courierService.name < b.courierService.name ? -1 : 1).map(item => (
-                            <tr key={item.courierService.id}>
-                                <td className={styles['cutoff-times__courier-name']}>{item.courierService.name}</td>
+                        {sortedCutoffs.map((item, idx) => (
+                            <tr key={item.courierService?.id || idx}>
+                                <td className={styles['cutoff-times__courier-name']}>{item.courierService?.name}</td>
                                 <td>{formatTime(item.cutOffTime)}</td>
                                 <td><span className={styles['smaller']}>GMT{item.timeZone}</span></td>
                             </tr>

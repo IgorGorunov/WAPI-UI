@@ -6,9 +6,26 @@ import {CutOffDataType} from "@/types/profile";
 
 type WarehouseInfoPropsType = {
     cutoffTimes: CutOffDataType[] | null;
+    hasError?: boolean;
 }
-const WarehouseInfo: React.FC<WarehouseInfoPropsType> = ({cutoffTimes}) => {
-    const warehouses = Array.from(new Set(cutoffTimes.map(item => item.warehouse.name).sort((a, b) => a < b ? -1 : 1)));
+const WarehouseInfo: React.FC<WarehouseInfoPropsType> = ({cutoffTimes, hasError = false}) => {
+    const isErrorState = hasError || (cutoffTimes !== null && !Array.isArray(cutoffTimes));
+    const safeCutoffTimes = Array.isArray(cutoffTimes)
+        ? cutoffTimes.filter((item) => Boolean(item?.warehouse?.name))
+        : [];
+    const warehouses = Array.from(
+        new Set(safeCutoffTimes.map(item => item.warehouse.name).sort((a, b) => a < b ? -1 : 1))
+    );
+
+    if (isErrorState) {
+        return (
+            <div className={styles['cutoff-times']}>
+                <p className={styles['cutoff-times__error']}>
+                    Sorry, we couldn&apos;t load warehouse schedule data due to a technical issue. Please try again later or contact our IT support for assistance.
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className={styles['cutoff-times']}>
@@ -22,7 +39,7 @@ const WarehouseInfo: React.FC<WarehouseInfoPropsType> = ({cutoffTimes}) => {
                             {/*        <span className={styles['cutoff-times__warehouse-name']}>{warehouse.name}</span>*/}
                             {/*        <span className={`${styles['cutoff-times__warehouse-open-from']}`}>(opens at {warehouse.openFrom})</span>*/}
                             {/*    </p>*/}
-                                <WarehouseCutOffBlock warehouseCutoffs={cutoffTimes.filter(item => item.warehouse.name === warehouse)} />
+                                <WarehouseCutOffBlock warehouseCutoffs={safeCutoffTimes.filter(item => item.warehouse.name === warehouse)} />
                             {/*</div>*/}
                         </li>
                     ))}

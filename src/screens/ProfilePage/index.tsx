@@ -26,6 +26,7 @@ const ProfilePage = () => {
     const [contractsData, setContractsData] = useState<UserContractType[] | null>(null);
     const [warehouseInfoData, setWarehouseInfoData] = useState<WarehouseInfoType[] | null>(null);
     const [cutoffTimes, setCutoffTimes] = useState<CutOffDataType[] | null>(null);
+    const [cutoffTimesError, setCutoffTimesError] = useState(false);
     const [profileInfo, setProfileInfo] = useState<UserInfoType | null>(null);
 
     const fetchProfileData = useCallback(async () => {
@@ -97,14 +98,21 @@ const ProfilePage = () => {
                 sendUserBrowserInfo({ ...getBrowserInfo('GetCutoffTimes', AccessObjectTypes["Profile/CutoffTimes"], AccessActions.ListView), body: superUser && ui ? { ...requestData, ui } : requestData })
             } catch { }
             if (!isActionIsAccessible(AccessObjectTypes["Profile/CutoffTimes"], AccessActions.ListView)) {
-                setWarehouseInfoData(null);
+                setCutoffTimes(null);
+                setCutoffTimesError(false);
             } else {
-
-
-            // requestData.token = "46104416-ced0-4d1d-a5d4-7d614e776be1";
-                const resCutoffTimes = await getCutoffTimes(superUser && ui ? { ...requestData, ui } : requestData);
-                if (resCutoffTimes.status === 200) {
-                    setCutoffTimes(resCutoffTimes.data);
+                try {
+                    const resCutoffTimes = await getCutoffTimes(superUser && ui ? { ...requestData, ui } : requestData);
+                    if (resCutoffTimes.status === 200 && Array.isArray(resCutoffTimes.data)) {
+                        setCutoffTimes(resCutoffTimes.data);
+                        setCutoffTimesError(false);
+                    } else {
+                        setCutoffTimes([]);
+                        setCutoffTimesError(true);
+                    }
+                } catch {
+                    setCutoffTimes([]);
+                    setCutoffTimesError(true);
                 }
             }
         } catch {
@@ -152,7 +160,7 @@ const ProfilePage = () => {
                             <WarehouseInfo warehouseInfoData={warehouseInfoData} />
                         </div> : null}
                         {cutoffTimes !== null ? <div key='cutoff-times-tab' className={styles['profile-page-tab']}>
-                            <CutOffTime cutoffTimes={cutoffTimes} />
+                            <CutOffTime cutoffTimes={cutoffTimes} hasError={cutoffTimesError} />
                         </div> : null}
 
                     </Tabs>

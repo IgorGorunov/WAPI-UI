@@ -1,4 +1,4 @@
-import {api} from "@/services/api";
+import { api, noErrorApi } from "@/services/api";
 import type {ApiResponseType} from "@/types/api";
 import type {AttachedFilesType} from "@/types/utility";
 import {ApiProtocolType, CutOffDataType, UserContractType, UserPriceType, WarehouseInfoType} from "@/types/profile";
@@ -96,5 +96,5 @@ export const getCutoffTimes = async (
         ui?: string;
     }
 ): Promise<ApiResponseType<CutOffDataType[]>> => {
-    return api.post(`/GetWarehouseSchedule`, data);
+    return noErrorApi.post(`/GetWarehouseSchedule`, data);
 };
