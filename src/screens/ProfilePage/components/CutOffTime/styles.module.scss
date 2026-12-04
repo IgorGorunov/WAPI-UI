@@ -108,4 +108,14 @@
     //color: var(--color-placeholder);
     font-size: 12px;
   }
+
+  &__error {
+    padding: 16px 20px;
+    border-radius: 10px;
+    background-color: #fff1f2;
+    border: 1px solid #fecdd3;
+    color: var(--color-error, #be123c);
+    font-size: 14px;
+    line-height: 1.5;
+  }
 }
