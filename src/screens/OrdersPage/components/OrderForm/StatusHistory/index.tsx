@@ -4,6 +4,7 @@ import styles from "./styles.module.scss";
 import {StatusColors} from "@/screens/DashboardPage/components/OrderStatuses";
 import {Countries} from "@/types/countries";
 import {formatDateTimeToStringWithDot} from "@/utils/date";
+import {renderTextWithLinks} from "@/utils/textMessage";
 
 type PropsType = {
     statusHistory?: OrderHistoryType[] ;
@@ -47,17 +48,21 @@ const StatusHistory: React.FC<PropsType> = ({ statusHistory }) => {
 
                 return (
                     <>
-                        {displayedMessage.map(line => <span className={styles['new-line']}>{line}</span>)}
+                        {displayedMessage.map((line, idx) => (
+                            <span key={idx} className={styles['new-line']}>
+                                {renderTextWithLinks(line)}
+                            </span>
+                        ))}
                     </>
                 )
 
             } else {
                 //for now leave it as it is
-                return message;
+                return renderTextWithLinks(message);
             }
 
         } catch {
-            return message;
+            return renderTextWithLinks(message);
         }
     }
 
@@ -113,7 +118,7 @@ const StatusHistory: React.FC<PropsType> = ({ statusHistory }) => {
                             <div className={`${styles['column']} ${styles['tracking-number--column']} ${styles['tp']}`}>{status.trackingNumber}</div>
                             <div className={`${styles['column']} ${styles['trouble-status--column']} ${styles['tp']}`}>{status.troubleStatus}</div>
                             <div className={`${styles['column']} ${styles['event-column']} ${styles['tp']}`}>{status?.event || ''}</div>
-                            <div className={`${styles['column']} ${styles['location-column']} ${styles['tp']}`}>{status?.location || ''}</div>
+                            <div className={`${styles['column']} ${styles['location-column']} ${styles['tp']}`}>{renderTextWithLinks(status?.location || '')}</div>
                             <div className={`${styles['column']} ${styles['comment--column']}`}>{formatCommentMessage(status.additionalInfo)}</div>
                         </li>
                     ))}

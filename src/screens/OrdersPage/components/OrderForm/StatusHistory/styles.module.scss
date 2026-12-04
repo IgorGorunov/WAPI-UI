@@ -134,6 +134,7 @@
   .location-column {
     flex: 0 0 120px;
     word-break: break-word;
+    overflow-wrap: anywhere;
 
     @include upToLaptop {
       display: none;
@@ -153,6 +154,7 @@
   .comment--column {
     flex: 1 1 280px;
     word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .highlight {
