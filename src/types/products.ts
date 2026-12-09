@@ -86,6 +86,22 @@ export type CertificateCountriesType = {
     Countries: {id: string; country: string;}[];
 }
 
+export type ProductWarehouseType = {
+    id: string;
+    name: string;
+}
+
+export type ProductExtraPackingMaterialType = {
+    id: string;
+    name: string;
+}
+
+export type WarehouseExtraPackingMaterialType = {
+    packing: string;
+    recommendedPacking: string;
+    warehouse: string;
+}
+
 export type ProductParamsType = {
     salesPackingMaterial: string[];
     specialDeliveryOrStorageRequirements: string[];
@@ -94,6 +110,9 @@ export type ProductParamsType = {
     actionAccessSettings?: UserAccessActionType[];
     productsType?:ProductTypeType[];
     countriesRegistrationDocument: CertificateCountriesType[];
+    warehouses: ProductWarehouseType[];
+    extraPackingMaterials: ProductExtraPackingMaterialType[];
+    warehouseExtraPackingMaterial: WarehouseExtraPackingMaterialType[];
 };
 
 export type UnitOfMeasuresType = {
@@ -169,6 +188,7 @@ export type SingleProductType = {
     productType?: string;
     certificate?: boolean;
     registrationDocuments: RegistrationDocumentType[];
+    warehouseExtraPackingMaterial?: WarehouseExtraPackingMaterialType[];
 };
 
 export type UnitOfMeasureFormType = {
@@ -298,7 +318,9 @@ export type SingleProductSendFormType = {
     merywoodProduction: boolean;
     productType?: string;
     certificate?: boolean;
+    attachedFiles?: AttachedFilesType[];
     registrationDocuments?: RegistrationDocumentType[];
+    warehouseExtraPackingMaterial?: WarehouseExtraPackingMaterialType[];
 }
 
 export type ProductFilterDataType = BaseFilterMetadata & {

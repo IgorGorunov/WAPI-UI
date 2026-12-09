@@ -265,28 +265,28 @@ export const FormFieldsWarehouse = ({
             classNames: "",
             hint: ProductHints['typeOfStorage'] || '',
         },
-        {
-            fieldType: FormFieldTypes.SELECT,
-            type: "text",
-            name: 'salesPackingMaterial',
-            label: "Primary sales packing material",
-            placeholder: '',
-            options: salesPackingMaterial,
-            width: WidthType.w33,
-            classNames: "",
-            hint: ProductHints['salesPackingMaterial'] || '',
-        },
-        {
-            fieldType: FormFieldTypes.SELECT,
-            type: "text",
-            name: 'specialDeliveryOrStorageRequirements',
-            label: "Extra packing material needed?",//"Special delivery / storage request",
-            placeholder: '',
-            options: specialDeliveryOrStorageRequirements,
-            width: WidthType.w33,
-            classNames: "",
-            hint: ProductHints['specialDeliveryStorageRequest'] || '',
-        }
+        // {
+        //     fieldType: FormFieldTypes.SELECT,
+        //     type: "text",
+        //     name: 'salesPackingMaterial',
+        //     label: "Primary sales packing material",
+        //     placeholder: '',
+        //     options: salesPackingMaterial,
+        //     width: WidthType.w33,
+        //     classNames: "",
+        //     hint: ProductHints['salesPackingMaterial'] || '',
+        // },
+        // {
+        //     fieldType: FormFieldTypes.SELECT,
+        //     type: "text",
+        //     name: 'specialDeliveryOrStorageRequirements',
+        //     label: "Extra packing material needed?",//"Special delivery / storage request",
+        //     placeholder: '',
+        //     options: specialDeliveryOrStorageRequirements,
+        //     width: WidthType.w33,
+        //     classNames: "",
+        //     hint: ProductHints['specialDeliveryStorageRequest'] || '',
+        // }
     ];
 
 

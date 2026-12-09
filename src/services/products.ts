@@ -5,7 +5,8 @@ import type {
     SingleProductSendFormType,
     SingleProductType,
     ProductFilterDataType,
-    ProductStockFilterDataType
+    ProductStockFilterDataType,
+    WarehouseExtraPackingMaterialType
 } from '@/types/products';
 import type {AttachedFilesType} from "@/types/utility";
 import {api} from "@/services/api";
@@ -23,16 +24,16 @@ const getProducts = async (
     return api.post<ProductType[]>(`/GetProductsList`, data);
 };
 
-const getPagedProducts = async (
-    data: {
-        token: string;
-        alias: string;
-        ui?: string;
-        page
-    }
-): Promise<ApiResponseType<ProductType[]>> => {
-    return api.post<ProductType[]>(`/GetProductsList`, data);
-};
+// const getPagedProducts = async (
+//     data: {
+//         token: string;
+//         alias: string;
+//         ui?: string;
+//         page
+//     }
+// ): Promise<ApiResponseType<ProductType[]>> => {
+//     return api.post<ProductType[]>(`/GetProductsList`, data);
+// };
 
 const getProductByUID = async (
     data: {
@@ -133,6 +134,20 @@ const sendProductInfo = async (
     return api.post(`/CreateUpdateProduct`, data);
 }
 
+export const UPDATE_PRODUCT_EXTRA_PACKING_ENDPOINT = `/PutWarehouseExtraPackingMaterial`;
+
+const updateProductExtraPackingMaterial = async (
+    data: {
+        token: string;
+        alias: string;
+        uuid: string;
+        ui?: string;
+        warehouseExtraPackingMaterial: WarehouseExtraPackingMaterialType[];
+    }
+): Promise<ApiResponseType<unknown>> => {
+    return api.post(UPDATE_PRODUCT_EXTRA_PACKING_ENDPOINT, data);
+};
+
 const sendProductFiles = async (
     data: {
         files: AttachedFilesType[],
@@ -179,4 +194,4 @@ export const getProductsStockExcel = async (
     return api.post(`/GetPagedProductsStockFile`, data);
 }
 
-export { getProducts, getProductByUID, getProductParameters, getProductsStock, sendProductInfo, sendProductFiles};
+export { getProducts, getProductByUID, getProductParameters, getProductsStock, sendProductInfo, updateProductExtraPackingMaterial, sendProductFiles};

@@ -6,7 +6,7 @@ import {COUNTRIES} from "@/types/countries";
 import styles from "./styles.module.scss";
 import useAuth from "@/context/authContext";
 import {AccessActions, AccessObjectTypes} from "@/types/auth";
-import {ProductParamsType, ProductType, RegistrationDocumentType, SingleProductFormType, SingleProductType} from "@/types/products";
+import {ProductParamsType, ProductType, RegistrationDocumentType, SingleProductFormType, SingleProductType, WarehouseExtraPackingMaterialType} from "@/types/products";
 import {
     FormFieldsAdditional1,
     FormFieldsAdditional2,
@@ -21,7 +21,7 @@ import {Table} from 'antd';
 import FormFieldsBlock from "@/components/FormFieldsBlock";
 import Tabs from "@/components/Tabs";
 import Icon from "@/components/Icon";
-import {getProducts, sendProductInfo} from "@/services/products";
+import {getProducts, sendProductInfo, updateProductExtraPackingMaterial, UPDATE_PRODUCT_EXTRA_PACKING_ENDPOINT} from "@/services/products";
 import {sendDocumentFiles} from "@/services/files";
 import ModalStatus, {ModalStatusType} from "@/components/ModalStatus";
 import DropZone from '@/components/Dropzone';
@@ -47,6 +47,7 @@ import {sendUserBrowserInfo} from "@/services/userInfo";
 import useTenant from "@/context/tenantContext";
 import {isTabAllowed} from "@/utils/tabs";
 import CpnpBlock from "./CpnpBlock";
+import ExtraPackingMaterialsTable, { hasExtraPackingMaterialsChanges, mergeExtraPackingMaterialsChanges } from "./ExtraPackingMaterialsTable";
 
 const enum SendStatusType {
     DRAFT = 'draft',
@@ -1020,9 +1021,20 @@ const ProductFormComponent: React.FC<ProductPropsType> = ({ uuid, productParams,
         if (!needCertCurrent) setValue('certificate', false);
     }, [productData, productType, certificate, productParams]);
 
+    const originalWarehouseExtraPackingMaterial = useMemo(
+        () =>
+            productData
+                ? productData.warehouseExtraPackingMaterial || []
+                : productParams.warehouseExtraPackingMaterial || [],
+        [productData, productParams.warehouseExtraPackingMaterial]
+    );
+
     const [selectedFiles, setSelectedFiles] = useState<AttachedFilesType[]>(productData?.attachedFiles || []);
     const [registrationDocuments, setRegistrationDocuments] = useState<RegistrationDocumentType[]>(
         productData?.registrationDocuments || []
+    );
+    const [warehouseExtraPackingMaterial, setWarehouseExtraPackingMaterial] = useState<WarehouseExtraPackingMaterialType[]>(
+        originalWarehouseExtraPackingMaterial
     );
 
     useEffect(() => {
@@ -1030,7 +1042,25 @@ const ProductFormComponent: React.FC<ProductPropsType> = ({ uuid, productParams,
             setSelectedFiles(productData.attachedFiles || []);
             setRegistrationDocuments(productData.registrationDocuments || []);
         }
-    }, [productData]);
+        setWarehouseExtraPackingMaterial(originalWarehouseExtraPackingMaterial);
+    }, [productData, originalWarehouseExtraPackingMaterial]);
+
+    const handleExtraPackingChange = useCallback((rowIndex: number, packingId: string) => {
+        setWarehouseExtraPackingMaterial((prevState) =>
+            prevState.map((item, idx) =>
+                idx === rowIndex ? { ...item, packing: packingId } : item
+            )
+        );
+    }, []);
+
+    const hasExtraPackingChanges = useMemo(
+        () =>
+            hasExtraPackingMaterialsChanges(
+                originalWarehouseExtraPackingMaterial,
+                warehouseExtraPackingMaterial
+            ),
+        [originalWarehouseExtraPackingMaterial, warehouseExtraPackingMaterial]
+    );
 
     const isRegistrationFile = useCallback(
         (file: AttachedFilesType) => {
@@ -1094,8 +1124,72 @@ const ProductFormComponent: React.FC<ProductPropsType> = ({ uuid, productParams,
             analogues: data.analogues.map(item => item.analogue).filter(item => item !== ""),
             attachedFiles: preparedAttachedFiles,
             registrationDocuments: preparedRegistrationDocuments,
+            warehouseExtraPackingMaterial: mergeExtraPackingMaterialsChanges(
+                originalWarehouseExtraPackingMaterial,
+                warehouseExtraPackingMaterial
+            ),
         }
     }
+
+    const handleSaveExtraPackingMaterials = async () => {
+        if (!productData?.uuid) return;
+
+        const mergedWarehouseExtraPackingMaterial = mergeExtraPackingMaterialsChanges(
+            originalWarehouseExtraPackingMaterial,
+            warehouseExtraPackingMaterial
+        );
+
+        setIsLoading(true);
+        try {
+            const requestData = {
+                token,
+                alias,
+                uuid: productData.uuid,
+                warehouseExtraPackingMaterial: mergedWarehouseExtraPackingMaterial,
+            };
+
+            const payload = superUser && ui ? { ...requestData, ui } : requestData;
+
+            try {
+                sendUserBrowserInfo({
+                    ...getBrowserInfo(UPDATE_PRODUCT_EXTRA_PACKING_ENDPOINT.replace(/^\//, '')),
+                    body: payload,
+                });
+            } catch { }
+
+            const res = await updateProductExtraPackingMaterial(payload);
+
+            if (res && 'status' in res && res?.status === 200) {
+                setModalStatusInfo({
+                    statusModalType: STATUS_MODAL_TYPES.SUCCESS,
+                    title: 'Success',
+                    subtitle: 'Extra packing materials are successfully saved!',
+                    onClose: () => setShowStatusModal(false),
+                });
+                setShowStatusModal(true);
+                refetchDoc();
+            } else if (res && 'response' in res) {
+                const errResponse = res.response;
+
+                if (errResponse && 'data' in errResponse && 'errorMessage' in errResponse.data) {
+                    const errorMessages = errResponse?.data.errorMessage;
+
+                    setModalStatusInfo({
+                        statusModalType: STATUS_MODAL_TYPES.ERROR,
+                        title: 'Error',
+                        subtitle: `Please, fix these errors!`,
+                        text: errorMessages,
+                        onClose: closeErrorModal,
+                    });
+                    setShowStatusModal(true);
+                }
+            }
+        } catch (error) {
+            console.error('Error saving extra packing materials:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     const handleRegistrationFilesChange = (files: AttachedFilesType[], productFileType: PRODUCT_FILE_TYPES) => {
         setSelectedFiles((prevState) => {
@@ -1365,6 +1459,14 @@ const ProductFormComponent: React.FC<ProductPropsType> = ({ uuid, productParams,
                             <div className='grid-row'>
                                 <FormFieldsBlock control={control} fieldsArray={warehouseFields} errors={errors} isDisabled={isDisabled} />
                             </div>
+                            <ExtraPackingMaterialsTable
+                                originalRows={originalWarehouseExtraPackingMaterial}
+                                rows={warehouseExtraPackingMaterial}
+                                warehouses={productParams.warehouses || []}
+                                extraPackingMaterialsOptions={productParams.extraPackingMaterials || []}
+                                isProductEditable={!isDisabled}
+                                onPackingChange={handleExtraPackingChange}
+                            />
                         </CardWithHelpIcon> : null}
                         {!isAdditionalService ? <CardWithHelpIcon classNames='card product-info--additional'>
                             <h3 className={styles['product-info__block-title']}>
@@ -1717,6 +1819,7 @@ const ProductFormComponent: React.FC<ProductPropsType> = ({ uuid, productParams,
                     </div>
                 ) : null}
                 {productData && productData.uuid && isTabAllowed('Tickets', forbiddenTabs) ? <Button type='button' variant={ButtonVariant.PRIMARY} icon='add' iconOnTheRight onClick={handleCreateTicket}>Create ticket</Button> : null}
+                {isDisabled && productData?.uuid && hasExtraPackingChanges ? <Button type="button" disabled={isLoading} onClick={handleSaveExtraPackingMaterials} variant={ButtonVariant.PRIMARY}>Save</Button> : null}
                 {isDisabled && !productIsApproved && <Button type="button" disabled={false} onClick={handleClickEdit} variant={ButtonVariant.PRIMARY}>Edit</Button>}
                 {!isDisabled && !productIsApproved && <Button type="submit" disabled={isDisabled || productIsApproved} onClick={() => setSendStatus(SendStatusType.DRAFT)} variant={ButtonVariant.PRIMARY}>Save as draft</Button>}
                 {(!isDisabled && !productIsApproved || productIsInDraft) && <Button type="submit" onClick={() => setSendStatus(SendStatusType.PENDING)} variant={ButtonVariant.PRIMARY}>Send to approve</Button>}
