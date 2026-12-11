@@ -1,0 +1,47 @@
+@import '@/styles/devices.scss';
+
+.extra-packing {
+  //margin-top: 20px;
+  padding-top: 12px;
+  //border-top: 1px solid var(--color-light-gray);
+
+  &__title {
+    font-size: 12px;
+    font-weight: bold;
+    //color: var(--color-gray-blue);
+    margin-bottom: 12px;
+  }
+
+  &__table {
+    margin: 0;
+
+    @include mobile {
+      margin: 0 -16px;
+    }
+
+    :global(.ant-table-thead .ant-table-cell) {
+      background-color: var(--color-light-gray) !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      color: var(--color-gray-blue) !important;
+      padding: 12px 14px !important;
+    }
+
+    :global(.ant-table-tbody > tr > td) {
+      color: var(--color-gray-blue);
+      padding: 8px 14px !important;
+      font-size: 13px !important;
+      vertical-align: middle;
+    }
+  }
+
+  &__select {
+    min-width: 180px;
+
+    :global(.input-select__container) {
+      width: 100%;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+  }
+}
