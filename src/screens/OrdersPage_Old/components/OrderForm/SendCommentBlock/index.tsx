@@ -11,7 +11,6 @@ import FormFieldsBlock from "@/components/FormFieldsBlock";
 import FieldBuilder from "@/components/FormBuilder/FieldBuilder";
 import Button, { ButtonVariant } from "@/components/Button/Button";
 import { sendOrderComment } from '@/services/orders';
-import { ApiResponseType } from '@/types/api';
 import ModalStatus, { ModalStatusType } from "@/components/ModalStatus";
 import { DateFields, MainFields, ReceiverFields } from "./CommentFields";
 import { addWorkingDays, formatDateToString } from "@/utils/date";
@@ -56,7 +55,7 @@ const SendComment: React.FC<SendCommentPropsType> = ({ orderData, countryOptions
                 email: orderData?.receiverEMail || '',
                 fullName: orderData?.receiverFullName || '',
                 phone: orderData?.receiverPhone || '',
-                zip: orderData?.receiverZip || '',
+                zipCode: orderData?.receiverZip || '',
             },
             deliveryDate: {
                 date: commentDate?.toISOString(),

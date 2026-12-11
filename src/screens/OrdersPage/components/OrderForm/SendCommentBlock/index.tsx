@@ -55,7 +55,7 @@ const SendComment: React.FC<SendCommentPropsType> = ({ orderData, countryOptions
                 email: orderData?.receiverEMail || '',
                 fullName: orderData?.receiverFullName || '',
                 phone: orderData?.receiverPhone || '',
-                zip: orderData?.receiverZip || '',
+                zipCode: orderData?.receiverZip || '',
             },
             deliveryDate: {
                 date: commentDate?.toISOString(),

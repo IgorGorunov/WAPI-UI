@@ -295,7 +295,7 @@ export type OrderCommentType = {
         email: string;
         fullName: string;
         phone: string;
-        zip: string;
+        zipCode: string;
     }
     deliveryDate?: {
         date: string;
