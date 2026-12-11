@@ -40,7 +40,7 @@ export const ReceiverFields = ({countries}: { countries: OptionType[];  }) => [
     {
         fieldType: FormFieldTypes.TEXT,
         type: "text",
-        name: `receiver.zip`,
+        name: `receiver.zipCode`,
         label: 'Zip',
         placeholder: "",
         rules: {
