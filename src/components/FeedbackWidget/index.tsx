@@ -8,7 +8,7 @@ import Icon from "@/components/Icon";
 /**
  * Set to `true` to display the floating feedback button.
  */
-const IS_FEEDBACK_WIDGET_ENABLED = true;
+const IS_FEEDBACK_WIDGET_ENABLED = false;
 
 const FeedbackWidget: React.FC = () => {
   const { openFeedback } = useFeedback();

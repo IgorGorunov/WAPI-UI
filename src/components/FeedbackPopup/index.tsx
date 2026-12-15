@@ -17,7 +17,7 @@ const SHOW_POPUP_EVEN_IF_SUBMITTED = false;
 /**
  * Set to `true` to activate the feedback popup.
  */
-const IS_FEEDBACK_POPUP_ENABLED = true;
+const IS_FEEDBACK_POPUP_ENABLED = false;
 
 const FeedbackPopup: React.FC = () => {
   const { isOpen: isDrawerOpen, openFeedback, isPopupDismissed, dismissPopup } = useFeedback();

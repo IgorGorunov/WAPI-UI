@@ -70,6 +70,8 @@ const FREQUENCY_OPTIONS: OptionType[] = [
   { value: 'rarely', label: 'Rarely / Almost never' },
 ];
 
+const IS_FEEDBACK_DRAWER_ENABLED = false;
+
 const FeedbackDrawer: React.FC = () => {
   const { isOpen, closeFeedback } = useFeedback();
   const { userName, userInfo, token, superUser, ui, userEmail } = useAuth();
@@ -360,6 +362,10 @@ const FeedbackDrawer: React.FC = () => {
       setSubmitError(res.error || 'Failed to submit feedback. Please try again.');
     }
   };
+
+  if (!IS_FEEDBACK_DRAWER_ENABLED) {
+    return null;
+  }
 
   return (
     <div
