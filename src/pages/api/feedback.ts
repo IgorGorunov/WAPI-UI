@@ -18,15 +18,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     process.env.SUPABASE_FEEDBACK_TABLE ||
     'user_feedback';
 
-  // GET /api/feedback?all=true -> fetch all feedback records
-  // GET /api/feedback?userLogin=... -> check if user already submitted feedback in any version
+  // GET /api/feedback?all=true[&surveyCode=...] -> fetch all feedback records
+  // GET /api/feedback?userLogin=...[&surveyCode=...] -> check if user already submitted feedback
   if (req.method === 'GET') {
+    const requestedSurveyCode =
+      typeof req.query.surveyCode === 'string' && req.query.surveyCode.trim()
+        ? req.query.surveyCode.trim()
+        : '';
+
     if (req.query.all === 'true') {
       try {
-        const { data, error } = await supabase
-          .from(primaryTable)
-          .select('*')
-          .in('survey_code', CHECK_SURVEY_CODES);
+        const query = supabase.from(primaryTable).select('*');
+        const { data, error } = requestedSurveyCode
+          ? await query.eq('survey_code', requestedSurveyCode)
+          : await query.in('survey_code', CHECK_SURVEY_CODES);
 
         if (error) {
           return res.status(500).json({ success: false, error: error.message });
@@ -48,12 +53,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     try {
-      const { data, error } = await supabase
+      const baseQuery = supabase
         .from(primaryTable)
         .select('user_login')
-        .eq('user_login', userLogin)
-        .in('survey_code', CHECK_SURVEY_CODES)
-        .limit(1);
+        .eq('user_login', userLogin);
+
+      const { data, error } = requestedSurveyCode
+        ? await baseQuery.eq('survey_code', requestedSurveyCode).limit(1)
+        : await baseQuery.in('survey_code', CHECK_SURVEY_CODES).limit(1);
 
       if (!error && data && data.length > 0) {
         return res.status(200).json({ submitted: true });
@@ -67,7 +74,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   // POST /api/feedback -> submit feedback payload
   if (req.method === 'POST') {
-    const { responses, userMetadata } = req.body || {};
+    const { responses, userMetadata, surveyCode } = req.body || {};
 
     if (!responses || typeof responses !== 'object') {
       return res.status(400).json({
@@ -76,13 +83,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
+    const resolvedSurveyCode =
+      typeof surveyCode === 'string' && surveyCode.trim()
+        ? surveyCode.trim()
+        : 'ui_feedback_v2';
+
     const payload = {
       user_login: userMetadata?.userLogin || 'anonymous',
       user_name: userMetadata?.userName || null,
       client: userMetadata?.client || null,
       token: userMetadata?.token || null,
       user_uuid: userMetadata?.userUuid || null,
-      survey_code: 'ui_feedback_v2',
+      survey_code: resolvedSurveyCode,
       responses,
     };
 

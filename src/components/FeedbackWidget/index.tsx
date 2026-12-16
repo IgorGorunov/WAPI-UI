@@ -1,19 +1,26 @@
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import Cookie from 'js-cookie';
 import styles from './styles.module.scss';
 import { useFeedback } from '@/context/feedbackContext';
 import useAuth from '@/context/authContext';
 import { UserStatusType } from '@/types/leads';
-import Icon from "@/components/Icon";
+import { Routes } from '@/types/routes';
 
 /**
- * Set to `true` to display the floating feedback button.
+ * Set to `true` to display the floating client feedback survey button.
  */
-const IS_FEEDBACK_WIDGET_ENABLED = false;
+const IS_FEEDBACK_WIDGET_ENABLED = true;
 
 const FeedbackWidget: React.FC = () => {
-  const { openFeedback } = useFeedback();
-  const { userStatus } = useAuth();
-  const [isDismissed, setIsDismissed] = useState(false);
+  const router = useRouter();
+  const {
+    dismissPopup,
+    isWidgetDismissed,
+    dismissWidget,
+    hasSubmittedClientFeedback,
+  } = useFeedback();
+  const { userStatus, superUser, ui } = useAuth();
   const [hasBackToTop, setHasBackToTop] = useState(false);
 
   useEffect(() => {
@@ -25,10 +32,26 @@ const FeedbackWidget: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Only display for logged-in users when feedback review is active
-  if (!IS_FEEDBACK_WIDGET_ENABLED || userStatus !== UserStatusType.user || isDismissed) {
+  const isSwitchedSuperUser = Boolean(superUser && (ui || Cookie.get('ui')));
+  const isEligibleUser =
+    userStatus === UserStatusType.user && (!superUser || isSwitchedSuperUser);
+  const isOnFeedbackPage = router.pathname === Routes.Feedback;
+
+  // Hide until submission status resolves as `false`, and permanently hide once submitted
+  if (
+    !IS_FEEDBACK_WIDGET_ENABLED ||
+    !isEligibleUser ||
+    isOnFeedbackPage ||
+    isWidgetDismissed ||
+    hasSubmittedClientFeedback !== false
+  ) {
     return null;
   }
+
+  const handleOpenSurvey = async () => {
+    dismissPopup();
+    await router.push(Routes.Feedback);
+  };
 
   return (
     <div
@@ -39,20 +62,25 @@ const FeedbackWidget: React.FC = () => {
       <button
         type="button"
         className={styles['pill-button']}
-        onClick={openFeedback}
-        title="Share your thoughts & UI wishes"
+        onClick={handleOpenSurvey}
+        title="Take the WAPI Client Feedback Survey"
       >
-        {/*<span className={styles['pill-button__badge']} />*/}
-        <span className={styles['pill-button__icon']}><Icon name="questionnaire" /></span>
-        <span className={styles['pill-button__text']}>Feedback & Wishes</span>
+        <span className={styles['pill-button__dot']} aria-hidden="true" />
+        {/*<span className={styles['pill-button__icon']}>*/}
+        {/*  <Icon name="questionnaire" />*/}
+        {/*</span>*/}
+        <span className={styles['pill-button__text']}>Share Your Feedback</span>
+        <span className={styles['pill-button__arrow']} aria-hidden="true">
+          →
+        </span>
       </button>
 
       <button
         type="button"
         className={styles['minimize-button']}
-        onClick={() => setIsDismissed(true)}
-        title="Dismiss feedback button for this session"
-        aria-label="Dismiss feedback button"
+        onClick={dismissWidget}
+        title="Hide feedback button for this session"
+        aria-label="Hide feedback button"
       >
         ✕
       </button>

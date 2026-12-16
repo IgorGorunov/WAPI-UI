@@ -137,6 +137,7 @@ import {
     LightningContour,
     SandClock,
     Star,
+    Support,
 } from "@/assets/icons-components";
 
 export const icons = {
@@ -278,4 +279,5 @@ export const icons = {
     'lightning-contour': LightningContour,
     'sand-clock': SandClock,
     'star': Star,
+    'support': Support,
 };

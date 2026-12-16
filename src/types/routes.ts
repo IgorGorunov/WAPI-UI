@@ -22,6 +22,7 @@ export const enum Routes {
 
   //other
   Profile = '/profile',
+  Feedback = '/feedback',
   ForgottenPassword = '/password/recover',
   EmailValidation = '/password/email-validation',
   CreatePassword = '/password/create',

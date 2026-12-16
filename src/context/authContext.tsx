@@ -322,6 +322,7 @@ export const AuthProvider = (props: PropsWithChildren) => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('userEmail');
       sessionStorage.removeItem('wapi_feedback_popup_dismissed');
+      sessionStorage.removeItem('wapi_client_feedback_popup_dismissed');
       sessionStorage.removeItem('wapi_show_feedback_popup_after_login');
     }
 
