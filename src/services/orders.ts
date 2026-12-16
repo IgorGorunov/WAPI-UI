@@ -2,8 +2,9 @@ import {
     CreateOrderRequestType,
     OrderCommentType, OrderFiltersSelectedType,
     OrderParamsType,
-    OrderType, OrderFilterDataType, PickupPointsType,
-    SingleOrderType, OrderTempPropsType, PagedOrderListType
+    OrderType, OrderFilterDataType, PickupPointCityType, PickupPointsType,
+    SingleOrderType, OrderTempPropsType, PagedOrderListType,
+    ValidateOrderResponseType
 } from "@/types/orders";
 import type {BulkCreateRequestType, AttachedFilesType} from '@/types/utility';
 import {api} from "@/services/api";
@@ -72,9 +73,22 @@ const getOrderParameters = async (
     return api.post(`/GetOrderParameters`, data);
 };
 
+const getOrderPickupPointCities = async (
+    data: {
+        courierService: string;
+        country: string;
+        token: string;
+        alias: string;
+        ui?: string;
+    }
+): Promise<ApiResponseType<PickupPointCityType[]>> => {
+    return api.post(`/GetPickupPointCities`, data);
+};
+
 const getOrderPickupPoints = async (
     data: {
         courierService: string;
+        city?: string;
         token: string;
         alias: string;
         ui?: string;
@@ -99,6 +113,12 @@ const sendOrderData = async (
     data: CreateOrderRequestType
 ): Promise<ApiResponseType<unknown>> => {
     return api.post(`/CreateUpdateOrder`, data);
+};
+
+const validateOrderData = async (
+    data: CreateOrderRequestType
+): Promise<ApiResponseType<ValidateOrderResponseType>> => {
+    return api.post(`/ValidateShipmentOrder`, data);
 };
 
 const sendOrderComment = async (
@@ -195,4 +215,4 @@ export const getOrdersExcel = async (
     return api.post(`/GetPagedOrderListFile`, data);
 }
 
-export { getOrders, getOrders_Old, getOrderData, getOrderParameters, getOrderPickupPoints, sendOrderData, sendOrderFiles, sendOrderComment, cancelOrder, sendAddressData};
+export { getOrders, getOrders_Old, getOrderData, getOrderParameters, getOrderPickupPointCities, getOrderPickupPoints, sendOrderData, validateOrderData, sendOrderFiles, sendOrderComment, cancelOrder, sendAddressData};

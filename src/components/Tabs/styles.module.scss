@@ -60,6 +60,15 @@
           background-color: var(--color-error);
         }
       }
+
+      &.has-warning {
+        color: var(--color-status-pending-text);
+        font-weight: 900;
+
+        &::after {
+          background-color: var(--color-warning);
+        }
+      }
     }
   }
 

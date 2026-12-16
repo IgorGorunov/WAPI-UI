@@ -69,7 +69,12 @@
     position: absolute;
     bottom: -6px;
     font-size: 10px;
+    line-height: 1;
     color: var(--color-error);
+
+    &.warning {
+      color: var(--color-status-pending-text);
+    }
   }
 
   &.required {
@@ -85,6 +90,12 @@
   &.has-error {
     input {
       border-color: var(--color-error);
+    }
+  }
+
+  &.has-warning {
+    input {
+      border-color: var(--color-warning);
     }
   }
 

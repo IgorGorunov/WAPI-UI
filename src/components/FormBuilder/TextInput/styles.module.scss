@@ -42,6 +42,26 @@
     display: flex;
   }
 
+  .multi-inputs-wrapper {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 3px;
+
+    input {
+      width: 100%;
+      text-align: center;
+    }
+  }
+
+  .multi-inputs-separator {
+    font-size: 10px;
+    color: var(--color-gray-blue);
+    font-weight: 700;
+    flex-shrink: 0;
+    user-select: none;
+  }
+
   .input--loading {
     padding-right: 32px !important;
   }
@@ -186,6 +206,10 @@
       font-size: 10px;
       line-height: 1;
       color: var(--color-error);
+
+      &.warning {
+        color: var(--color-status-pending-text);
+      }
   }
 
   :global(.table-form-fields) & {
@@ -214,6 +238,13 @@
     input,
     .disabled-link-field {
       border-color: var(--color-error);
+    }
+  }
+
+  &.has-warning {
+    input,
+    .disabled-link-field {
+      border-color: var(--color-warning);
     }
   }
 

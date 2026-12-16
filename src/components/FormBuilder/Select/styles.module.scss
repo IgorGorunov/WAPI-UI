@@ -166,6 +166,18 @@
     }
   }
 
+  &.has-warning {
+    :global {
+      .select-field__control {
+        border: 2px solid var(--color-warning) !important;
+      }
+    }
+
+    .error {
+      color: var(--color-status-pending-text);
+    }
+  }
+
   .field-description {
     &-wrapper {
       position: absolute;

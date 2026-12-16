@@ -48,11 +48,75 @@ export const TabFields: TabFieldType[] = [
     },
     {
         tabName: 'General',
+        fieldName: 'incomingDate'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'preferredDeliveryDate'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'clientOrderID'
+    },
+    {
+        tabName: 'General',
         fieldName: 'seller'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'preferredWarehouse'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'preferredWarehouseMandatory'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'preferredCourierService'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'preferredCourierServiceMandatory'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'lastMileService'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'warehouse'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'courierService'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'wapiTrackingNumber'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'status'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'statusAdditionalInfo'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'courierServiceTrackingNumber'
+    },
+    {
+        tabName: 'General',
+        fieldName: 'courierServiceTrackingNumberCurrent'
     },
     {
         tabName: 'Delivery info',
         fieldName: 'receiverCountry'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'receiverCounty'
     },
     {
         tabName: 'Delivery info',
@@ -72,7 +136,59 @@ export const TabFields: TabFieldType[] = [
     },
     {
         tabName: 'Delivery info',
+        fieldName: 'receiverEMail'
+    },
+    {
+        tabName: 'Delivery info',
         fieldName: 'receiverFullName'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'receiverComment'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'receiverPickUpID'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'receiverPickUpCity'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'receiverPickUpName'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'receiverPickUpAddress'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'addressFull.state_region'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'addressFull.county_district'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'addressFull.city_subdivision'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'addressFull.street'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'addressFull.house_number'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'addressFull.building'
+    },
+    {
+        tabName: 'Delivery info',
+        fieldName: 'addressFull.unit'
     },
     {
         tabName: 'Products',
@@ -86,7 +202,6 @@ export const TabFields: TabFieldType[] = [
         tabName: 'Products',
         fieldName: 'products'
     },
-
 ]
 
 

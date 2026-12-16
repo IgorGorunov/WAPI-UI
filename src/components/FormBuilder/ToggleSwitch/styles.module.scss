@@ -129,6 +129,12 @@
     //}
   }
 
+  &.has-warning {
+    outline: 2px solid var(--color-warning);
+    outline-offset: 4px;
+    border-radius: 5px;
+  }
+
 
 }
 
@@ -137,6 +143,10 @@
   margin-top: -16px;
   font-size: 10px;
   margin-bottom: 6px;
+
+  &.warning {
+    color: var(--color-status-pending-text);
+  }
 }
 
 .field-description {
