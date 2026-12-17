@@ -13,6 +13,7 @@ const ToggleSwitch =  forwardRef<HTMLInputElement, FieldPropsType>(({
         onChange,
         errors,
         errorMessage,
+        isWarning = false,
         width,
         hideTextOnMobile = false,
         hint='',
@@ -24,7 +25,7 @@ const ToggleSwitch =  forwardRef<HTMLInputElement, FieldPropsType>(({
     return (
         <TutorialHintTooltip hint={hint} classNames={`${width ? "width-"+width : ""}`} position='left'>
             <div
-                className={`${styles['toggle-switch']} toggle-switch ${errorMessage ? styles['has-error'] : ""} ${classNames ? classNames.split(' ').map(item=> styles[item]).join(' ') : ""} ${hideTextOnMobile ? `${styles['hide-text-on-mobile'] || 'hide-text-on-mobile'} hide-text-on-mobile` : ''}`}>
+                className={`${styles['toggle-switch']} toggle-switch ${errorMessage ? (isWarning ? styles['has-warning'] : styles['has-error']) : ""} ${classNames ? classNames.split(' ').map(item=> styles[item]).join(' ') : ""} ${hideTextOnMobile ? `${styles['hide-text-on-mobile'] || 'hide-text-on-mobile'} hide-text-on-mobile` : ''}`}>
                 <input
                     {...otherProps}
                     className={`${styles['toggle-switch-checkbox']}`}
@@ -49,7 +50,7 @@ const ToggleSwitch =  forwardRef<HTMLInputElement, FieldPropsType>(({
                 </label>
                 <span className={`${styles['toggle-switch-label-text'] || 'toggle-switch-label-text'} toggle-switch-label-text`}>{label}</span>
             </div>
-            {errorMessage && <p className={styles['error']}>{errorMessage}</p>}
+            {errorMessage && <p className={`${styles['error']} ${isWarning ? styles['warning'] : ''}`}>{errorMessage}</p>}
             {fieldDescription?.length ? (
                     <div className={styles['field-description-wrapper']}>
                         {fieldDescription.map(item => <p className={`${styles['field-description-item']}`}>{item}</p> )}

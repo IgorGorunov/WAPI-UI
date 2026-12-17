@@ -62,6 +62,46 @@
     }
   }
 
+  &--validation-errors {
+    &-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 12px;
+      border: 1px solid var(--color-error, var(--color-dark-red));
+      border-radius: 8px;
+      background-color: var(--color-error-bg);
+    }
+
+    &-text {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--color-error, var(--color-dark-red));
+    }
+  }
+
+  &--validation-warnings {
+    &-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 12px;
+      border: 1px solid var(--color-warning);
+      border-radius: 8px;
+      background-color: var(--color-status-pending-bg);
+    }
+
+    &-text {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--color-status-pending-text);
+    }
+  }
+
   &--warehouse-photos {
     display: flex;
     align-items: center;

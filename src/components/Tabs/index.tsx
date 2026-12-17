@@ -5,6 +5,7 @@ import NotificationMessageInDocuments, {NotificationMessageInDocumentsType} from
 type TabTitle = {
     title: string;
     hasError?: boolean;
+    hasWarning?: boolean;
 }
 type TabsType = {
     id: string;
@@ -81,7 +82,7 @@ const Tabs: React.FC<TabsType> = ({id, curTab = 0, setCurTab, classNames='', tab
             <ul id='tabList' className={`${styles['tabs-block__tablist'] || 'tabs-block__tablist'}${withHorizontalDivider ? ` ${styles['with-h-divider'] || 'with-h-divider'}` : ''}`} role='tablist' ref={tabListRef}>
                 {tabTitles.map((tab, index) => <li className={`${styles['tabs-block__tab'] || 'tabs-block__tab'} ${index===activeTab ? 'active-tab' : ''}`} key={`tab-${index}`}>
                     <a key={`tab-link-${index}`}
-                       className={`${styles['tabs-block__tab-link'] || 'tabs-block__tab-link'} ${index === activeTab ? styles.active || 'active' : ''} ${tab.hasError ? styles['has-error'] || 'has-error' : ''} ${tab.title.replaceAll(' ','-').toLowerCase()+'-tab'}`}
+                       className={`${styles['tabs-block__tab-link'] || 'tabs-block__tab-link'} ${index === activeTab ? styles.active || 'active' : ''} ${tab.hasError ? styles['has-error'] || 'has-error' : tab.hasWarning ? styles['has-warning'] || 'has-warning' : ''} ${tab.title.replaceAll(' ','-').toLowerCase()+'-tab'}`}
                        href='#' role='tab'
                        aria-controls={`panel-id-${index}`}
                        aria-selected={activeTab===index}

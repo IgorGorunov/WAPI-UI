@@ -247,6 +247,7 @@ const SingleDateInput = forwardRef<HTMLInputElement, FieldPropsType>(({
     isRequired = false,
     placeholder = '',
     errorMessage,
+    isWarning = false,
     disabled,
     value = '',
     width,
@@ -521,7 +522,7 @@ const SingleDateInput = forwardRef<HTMLInputElement, FieldPropsType>(({
 
     return (
         <TutorialHintTooltip hint={hint} classNames={`${width ? "width-" + width : ""}`}>
-            <div className={`form-control ${styles['form-control-date'] || 'form-control-date'} form-control-date ${classNames ? classNames : ""} ${isRequired ? `${styles['required'] || 'required'} required` : ''} ${errorMessage ? `${styles['has-error'] || 'has-error'} has-error` : ''} ${disabled ? `${styles['is-disabled'] || 'is-disabled'} is-disabled` : ''}`}>
+            <div className={`form-control ${styles['form-control-date'] || 'form-control-date'} form-control-date ${classNames ? classNames : ""} ${isRequired ? `${styles['required'] || 'required'} required` : ''} ${errorMessage ? (isWarning ? `${styles['has-warning'] || 'has-warning'} has-warning` : `${styles['has-error'] || 'has-error'} has-error`) : ''} ${disabled ? `${styles['is-disabled'] || 'is-disabled'} is-disabled` : ''}`}>
                 {label && <label htmlFor={name}>{label}</label>}
                 <div className={`${styles['date-input'] || 'date-input'} date-input`} ref={refs.setReference}>
                     <div className={`${styles['date-input__wrapper'] || 'date-input__wrapper'} date-input__wrapper`}>
@@ -616,7 +617,7 @@ const SingleDateInput = forwardRef<HTMLInputElement, FieldPropsType>(({
                         </FloatingPortal>
                     </>
                 )}
-                {errorMessage && <p className={`${styles['error'] || 'error'} error`}>{errorMessage}</p>}
+                {errorMessage && <p className={`${styles['error'] || 'error'} error ${isWarning ? `${styles['warning'] || 'warning'} warning` : ''}`}>{errorMessage}</p>}
             </div>
         </TutorialHintTooltip>
     )

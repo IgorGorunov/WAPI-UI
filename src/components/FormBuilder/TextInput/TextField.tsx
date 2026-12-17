@@ -45,6 +45,7 @@ const TextField = forwardRef<HTMLInputElement, FieldPropsType>(({
       isRequired = false,
       placeholder = '',
       errorMessage,
+      isWarning = false,
       disabled = false,
       isLoading = false,
       value='',
@@ -61,6 +62,9 @@ const TextField = forwardRef<HTMLInputElement, FieldPropsType>(({
     btnName = '',
     onBtnClick,
     hasLink = false,
+    inputs,
+    separator,
+    isCompact,
       ...otherProps
 }, ref) => {
 
@@ -81,7 +85,7 @@ const TextField = forwardRef<HTMLInputElement, FieldPropsType>(({
           //     onChange(newValue);
           } else onChange(value);
       }
-  } ,[] )
+  }, [onChange, onlyAllowedSymbols]);
 
   const getDate = (dateStr: string) => {
       const date = !dateStr ? new Date() : new Date(dateStr);
@@ -92,9 +96,14 @@ const TextField = forwardRef<HTMLInputElement, FieldPropsType>(({
 
   const firstUrl = hasLink && typeof curVal === 'string' ? extractFirstUrl(curVal) : null;
 
-    const onKeyDown = (e) => {
+    const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') e.preventDefault();
         onlyWholeNumbers && (e.key === '.' || e.key === ',') && e.preventDefault();
+        const inputEl = e.currentTarget;
+        const minAttr = inputEl.min !== '' ? Number(inputEl.min) : NaN;
+        if (inputEl.type === 'number' && !Number.isNaN(minAttr) && minAttr >= 0 && e.key === '-') {
+            e.preventDefault();
+        }
         if (onKeyDownFn && e.key === "Enter") onKeyDownFn();
     }
   //     e.key === 'Enter' && e.preventDefault();
@@ -103,10 +112,42 @@ const TextField = forwardRef<HTMLInputElement, FieldPropsType>(({
 
   return (
     <TutorialHintTooltip hint={hint} classNames={`${width ? "width-"+width : ""}`}>
-        <div className={`${styles['form-control'] || 'form-control'} ${styles[classNames] || classNames}  ${isRequired ? styles["required"] : ''} ${disabled ? `${styles['is-disabled'] || 'is-disabled'} is-disabled` : ''}  ${errorMessage ? styles['has-error']+' has-error' : ''}`}>
+        <div className={`${styles['form-control'] || 'form-control'} ${styles[classNames] || classNames}  ${isRequired ? styles["required"] : ''} ${disabled ? `${styles['is-disabled'] || 'is-disabled'} is-disabled` : ''}  ${errorMessage ? (isWarning ? `${styles['has-warning']} has-warning` : `${styles['has-error']} has-error`) : ''}`}>
             {label && <label htmlFor={name}>{label}</label>}
             <div className={styles['input-wrapper']}>
-              {hasLink && disabled ? (
+              {inputs && inputs.length > 0 ? (
+                <div className={`${styles['multi-inputs-wrapper'] || 'multi-inputs-wrapper'} multi-inputs-wrapper`}>
+                  {inputs.map((subInput, idx) => (
+                    <React.Fragment key={subInput.name || idx}>
+                      {idx > 0 && separator ? (
+                        <span className={`${styles['multi-inputs-separator'] || 'multi-inputs-separator'} multi-inputs-separator`}>
+                          {separator}
+                        </span>
+                      ) : null}
+                      <input
+                        id={subInput.name ? `${name}_${subInput.name}` : `${name}_${idx}`}
+                        name={subInput.name || `${name}[${idx}]`}
+                        type={subInput.type || type || "text"}
+                        placeholder={subInput.placeholder}
+                        value={subInput.value ?? ""}
+                        step={subInput.step}
+                        min={subInput.min}
+                        max={subInput.max}
+                        disabled={subInput.disabled ?? disabled}
+                        title={subInput.title}
+                        aria-label={subInput.ariaLabel || subInput.placeholder || subInput.title}
+                        onChange={(e) => {
+                          if (subInput.onChange) {
+                            subInput.onChange(e.target.value);
+                          }
+                        }}
+                        onKeyDown={onKeyDown}
+                        className={`${noCounters ? 'no-counters' : ''} ${subInput.className || ''}`.trim()}
+                      />
+                    </React.Fragment>
+                  ))}
+                </div>
+              ) : hasLink && disabled ? (
                 <>
                   <input
                     ref={ref}
@@ -161,7 +202,7 @@ const TextField = forwardRef<HTMLInputElement, FieldPropsType>(({
               ) : null}
               {btnName && onBtnClick ? <button type={'button'} disabled={disabled} className={styles['form-input-btn']} onClick={onBtnClick}>{btnName}</button> : null}
             </div>
-            {errorMessage && <p className={`${styles.error} error`}>{errorMessage}</p>}
+            {errorMessage && <p className={`${styles.error} error ${isWarning ? `${styles.warning} warning` : ''}`}>{errorMessage}</p>}
           {/*{errors && name in errors ? (*/}
           {/*  <p className="error er1">*/}
           {/*    {(errors && errors[name]?.message) || errorMessage}*/}

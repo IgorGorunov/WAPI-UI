@@ -3,10 +3,12 @@ import {
     CreateOrderRequestType, OrderFullAddressType,
     OrderParamsType,
     OrderProductWithTotalInfoType,
+    PickupPointCityType,
     PickupPointsType,
     SingleOrderFormType,
     SingleOrderProductFormType,
-    SingleOrderType
+    SingleOrderType,
+    ValidateOrderResponseType
 } from "@/types/orders";
 import { AttachedFilesType, STATUS_MODAL_TYPES, WarehouseType } from "@/types/utility";
 import styles from "./styles.module.scss";
@@ -22,12 +24,15 @@ import { createOptions } from "@/utils/selectOptions";
 import {
     cancelOrder,
     getOrderDataWarehousePhotos,
+    getOrderPickupPointCities,
     getOrderPickupPoints,
     sendAddressData,
-    sendOrderData
+    sendOrderData,
+    validateOrderData
 } from '@/services/orders';
 import { DetailsFields, GeneralFields, PickUpPointFields, ReceiverFields } from "./OrderFormFields";
 import { TabFields, TabTitles } from "./OrderFormTabs";
+import { extractTabFieldsFromErrors, parseValidateOrderErrors, ParsedGeneralValidationError } from "./formFieldUtils";
 import { FormFieldTypes, OptionType, WidthType } from "@/types/forms";
 import Icon from "@/components/Icon";
 import FormFieldsBlock from "@/components/FormFieldsBlock";
@@ -117,6 +122,9 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
     const [isSelfCollect, setIsSelfCollect] = useState(!!orderData?.receiverPickUpID || !!orderData?.receiverPickUpName || !!orderData?.receiverPickUpAddress || !!orderData?.receiverPickUpCity || !!orderData?.receiverPickUpAddress);
 
     const [isLoading, setIsLoading] = useState(false);
+    const [isLoadingPickupCities, setIsLoadingPickupCities] = useState(false);
+    const pickupCitiesRequestIdRef = useRef(0);
+    const [pickupPointCities, setPickupPointCities] = useState<PickupPointCityType[]>([]);
     const [isLoadingPickupPoints, setIsLoadingPickupPoints] = useState(false);
     const pickupPointsRequestIdRef = useRef(0);
     const [isDisabled, setIsDisabled] = useState(!!orderUuid);
@@ -131,12 +139,13 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
     const [selectedCourierService, setSelectedCourierService] = useState<string | null>(null);
 
     const [showProductSelectionModal, setShowProductSelectionModal] = useState(false);
+    const [generalValidationErrors, setGeneralValidationErrors] = useState<ParsedGeneralValidationError[]>([]);
 
     //message for success, warnings or some errors
     // const [messageApi, contextHolder] = message.useMessage();
 
-    const fetchPickupPoints = useCallback(async (courierService: string) => {
-        if (!courierService) {
+    const fetchPickupPoints = useCallback(async (courierService: string, cityUuid: string) => {
+        if (!courierService || !cityUuid) {
             pickupPointsRequestIdRef.current += 1;
             setIsLoadingPickupPoints(false);
             setCurPickupPoints([]);
@@ -147,7 +156,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
         const requestId = ++pickupPointsRequestIdRef.current;
         try {
             setIsLoadingPickupPoints(true);
-            const requestData = { token, alias, courierService };
+            const requestData = { token, alias, courierService, city: cityUuid };
 
             try {
                 sendUserBrowserInfo({ ...getBrowserInfo('GetPickupPoints'), body: superUser && ui ? { ...requestData, ui } : requestData })
@@ -157,10 +166,12 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
 
             if (requestId !== pickupPointsRequestIdRef.current) return;
 
-            if (res && "data" in res) {
-                setCurPickupPoints(res.data)
+            if (res && "data" in res && Array.isArray(res.data)) {
+                setCurPickupPoints(res.data);
                 setPickupOptions(createPickupOptions(res.data));
             } else {
+                setCurPickupPoints([]);
+                setPickupOptions([]);
                 console.error("API did not return expected data");
             }
         } catch (error) {
@@ -170,65 +181,64 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                 setIsLoadingPickupPoints(false);
             }
         }
-    }, [token]);
+    }, [token, alias, superUser, ui]);
 
-
-
-    const fetchPickupPointsForCreatedOrder = useCallback(async (courierService: string) => {
-        if (!courierService) {
+    const fetchPickupPointCities = useCallback(async (courierService: string, country: string) => {
+        if (!courierService || !country) {
+            pickupCitiesRequestIdRef.current += 1;
             pickupPointsRequestIdRef.current += 1;
+            setIsLoadingPickupCities(false);
             setIsLoadingPickupPoints(false);
+            setPickupPointCities([]);
             setCurPickupPoints([]);
             setPickupOptions([]);
             return;
         }
 
-        const requestId = ++pickupPointsRequestIdRef.current;
+        const requestId = ++pickupCitiesRequestIdRef.current;
+        pickupPointsRequestIdRef.current += 1;
+        setIsLoadingPickupPoints(false);
+        setCurPickupPoints([]);
+        setPickupOptions([]);
+
         try {
-            setIsLoadingPickupPoints(true);
-            const requestData = { token, alias, courierService };
+            setIsLoadingPickupCities(true);
+            const requestData = { token, alias, courierService, country };
 
             try {
-                sendUserBrowserInfo({ ...getBrowserInfo('GetPickupPoints'), body: superUser && ui ? { ...requestData, ui } : requestData })
+                sendUserBrowserInfo({ ...getBrowserInfo('GetPickupPointCities'), body: superUser && ui ? { ...requestData, ui } : requestData })
             } catch { }
 
-            const res = await getOrderPickupPoints(superUser && ui ? { ...requestData, ui } : requestData);
+            const res = await getOrderPickupPointCities(superUser && ui ? { ...requestData, ui } : requestData);
 
-            if (requestId !== pickupPointsRequestIdRef.current) return;
+            if (requestId !== pickupCitiesRequestIdRef.current) return;
 
-            if (res && "data" in res) {
-                setCurPickupPoints(res.data);
-                const pickUpPoints = res.data;
-                // if (pickUpPoints.length && pickUpPoints.filter(item => item.ID === orderData.receiverPickUpID).length == 0) {
-                //     pickUpPoints.unshift({
-                //         address: orderData.receiverPickUpAddress,
-                //         city: orderData.receiverPickUpCity,
-                //         country: orderData.receiverPickUpCountry,
-                //         description: orderData.receiverPickUpID,
-                //         id: orderData.receiverPickUpID,
-                //         name: orderData.receiverPickUpName,
-                //     })
-                // }
-                setPickupOptions(createPickupOptions(pickUpPoints));
-                //setSelectedPickupPoint(orderData.receiverPickUpID);
+            if (res && "data" in res && Array.isArray(res.data)) {
+                setPickupPointCities(res.data);
+                const currentCityName = getValues('receiverPickUpCity');
+                if (currentCityName) {
+                    const matchedCity = res.data.find(
+                        (item) => item.cityName.trim().toLowerCase() === currentCityName.trim().toLowerCase()
+                    );
+                    if (matchedCity) {
+                        fetchPickupPoints(courierService, matchedCity.cityId);
+                    }
+                }
             } else {
+                setPickupPointCities([]);
                 console.error("API did not return expected data");
             }
         } catch (error) {
-            console.error("Error fetching data:", error);
+            console.error("Error fetching pickup point cities:", error);
+            if (requestId === pickupCitiesRequestIdRef.current) {
+                setPickupPointCities([]);
+            }
         } finally {
-            if (requestId === pickupPointsRequestIdRef.current) {
-                setIsLoadingPickupPoints(false);
+            if (requestId === pickupCitiesRequestIdRef.current) {
+                setIsLoadingPickupCities(false);
             }
         }
-    }, [token]);
-
-    useEffect(() => {
-        if (orderData && (!isDisabled || isAddressAllowed) && orderData?.preferredCourierService) {
-            fetchPickupPointsForCreatedOrder(orderData?.preferredCourierService);
-            // setSelectedPickupPoint(orderData?.receiverPickUpID);
-        }
-    }, [isDisabled, isAddressAllowed]);
+    }, [token, alias, superUser, ui, fetchPickupPoints]);
 
     //status modal
     const [showStatusModal, setShowStatusModal] = useState(false);
@@ -347,10 +357,25 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                 : [],
     }), [orderData]);
 
-    const { control, handleSubmit, formState: { errors }, getValues, setValue, watch, clearErrors, setError, trigger } = useForm({
+    const { control, handleSubmit, formState: { errors }, getValues, setValue, watch, clearErrors, setError, trigger, getFieldState } = useForm({
         mode: 'onSubmit',
         defaultValues: defaultFormValues,
     });
+
+    useEffect(() => {
+        const subscription = watch((_values, { name }) => {
+            if (!name) return;
+            if (getFieldState(name as any).error) {
+                clearErrors(name as any);
+            }
+            if (name === 'products' || name.startsWith('products.')) {
+                if (getFieldState('products').error) {
+                    clearErrors('products');
+                }
+            }
+        });
+        return () => subscription.unsubscribe();
+    }, [watch, clearErrors, getFieldState]);
 
     const { append: appendProduct, remove: removeProduct } = useFieldArray({ control, name: 'products' });
     const products = watch('products');
@@ -408,9 +433,15 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
 
     const createdPickupPoints = useMemo(() => {
         return createPickupOptions(curPickupPoints);
-    }, [orderData, curPickupPoints, preferredWarehouse, selectedCourierService])
+    }, [orderData, curPickupPoints, preferredWarehouse, selectedCourierService]);
 
-
+    const pickupCityOptions = useMemo<OptionType[]>(() => {
+        if (!pickupPointCities || !pickupPointCities.length) return [];
+        return pickupPointCities.map((city) => ({
+            label: city.cityName,
+            value: city.cityName,
+        }));
+    }, [pickupPointCities]);
 
     useEffect(() => {
         if (curPickupPoints && curPickupPoints.length) {
@@ -419,7 +450,9 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
             if (pickupPoints.length) {
                 setValue('receiverPickUpName', pickupPoints[0].name);
                 // setValue('receiverPickUpCountry', pickupPoints[0].country);
-                setValue('receiverPickUpCity', pickupPoints[0].city);
+                if (pickupPoints[0].city && !getValues('receiverPickUpCity')) {
+                    setValue('receiverPickUpCity', pickupPoints[0].city);
+                }
                 setValue('receiverPickUpAddress', pickupPoints[0].address);
                 setValue('receiverPickUpDescription', pickupPoints[0].description);
             }
@@ -594,6 +627,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                     options={productOptions}
                                     disabled={isDisabled}
                                     errorMessage={error?.message}
+                                    isWarning={error?.type === 'warning'}
                                     errors={errors}
                                     isRequired={true}
                                     onChange={(selectedValue) => {
@@ -653,6 +687,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                     {...field}
                                     disabled={isDisabled}
                                     errorMessage={error?.message}
+                                    isWarning={error?.type === 'warning'}
                                     errors={errors}
                                     isRequired={true}
                                     onChange={(newValue: string) => {
@@ -685,6 +720,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                     {...field}
                                     disabled={isDisabled}
                                     errorMessage={error?.message}
+                                    isWarning={error?.type === 'warning'}
                                     errors={errors}
                                     isRequired={true}
                                     onChange={(newValue: string) => {
@@ -766,6 +802,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                     {...field}
                                     disabled={isDisabled}
                                     errorMessage={error?.message}
+                                    isWarning={error?.type === 'warning'}
                                     errors={errors}
                                     isRequired={true}
                                 />
@@ -874,9 +911,10 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
         setSelectedCourierService(selectedOption);
         //let user know that pickUp point info is cleared
         informUserAboutPickUpPointClearing('PickUp point is cleared! Please, fill this info for chosen courier service (if needed)')
+        isPickupCityManualRef.current = false;
+        setPickupPointCities([]);
         setCurPickupPoints([]);
         setPickupOptions([]);
-        fetchPickupPoints(selectedOption);
         clearPickUpPoint();
     }
 
@@ -992,13 +1030,81 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
     const clearPickUpPointFields = useCallback(() => {
         // setValue('receiverPickUpCountry', '');
         setValue('receiverPickUpName', '');
-        setValue('receiverPickUpCity', '');
         setValue('receiverPickUpAddress', '');
+        setValue('receiverPickUpDescription', '');
     }, [setValue]);
 
     //check receiverCountry + zip (France with zip 98000 - 98099 is Monaco)
     const receiverCountry = watch('receiverCountry');
     const receiverZip = watch('receiverZip');
+    const receiverCity = watch('receiverCity');
+    const receiverPickUpCity = watch('receiverPickUpCity');
+    const effectiveCourierService = preferredCourierService || (isAddressAllowed && isDisabled ? orderData?.courierService || '' : '');
+    const prevCountryRef = useRef<string>(orderData?.receiverCountry || '');
+    const isPickupCityManualRef = useRef<boolean>(!!orderData?.receiverPickUpCity);
+
+    useEffect(() => {
+        const currentCountry = receiverCountry || '';
+        if (prevCountryRef.current && prevCountryRef.current !== currentCountry) {
+            informUserAboutPickUpPointClearing('PickUp point is cleared! Please, fill this info for chosen country (if needed)');
+            isPickupCityManualRef.current = false;
+            clearPickUpPoint();
+            setSelectedPickupPoint(null);
+        }
+        prevCountryRef.current = currentCountry;
+    }, [receiverCountry]);
+
+    useEffect(() => {
+        if ((!isDisabled || isAddressAllowed) && effectiveCourierService && receiverCountry) {
+            fetchPickupPointCities(effectiveCourierService, receiverCountry);
+        } else {
+            pickupCitiesRequestIdRef.current += 1;
+            pickupPointsRequestIdRef.current += 1;
+            setIsLoadingPickupCities(false);
+            setIsLoadingPickupPoints(false);
+            setPickupPointCities([]);
+            setCurPickupPoints([]);
+            setPickupOptions([]);
+        }
+    }, [effectiveCourierService, receiverCountry, isDisabled, isAddressAllowed, fetchPickupPointCities]);
+
+    const handlePickupCityChange = useCallback((selectedCityName: string) => {
+        setValue('receiverPickUpID', '');
+        setValue('receiverPickUpName', '');
+        setValue('receiverPickUpAddress', '');
+        setValue('receiverPickUpDescription', '');
+        setSelectedPickupPoint(null);
+        setCurPickupPoints([]);
+        setPickupOptions([]);
+
+        if (selectedCityName && pickupPointCities.length > 0 && effectiveCourierService) {
+            const matchedCity = pickupPointCities.find((item) => item.cityName === selectedCityName);
+            if (matchedCity) {
+                fetchPickupPoints(effectiveCourierService, matchedCity.cityId);
+            }
+        }
+    }, [pickupPointCities, effectiveCourierService, fetchPickupPoints, setValue]);
+
+    useEffect(() => {
+        if ((!isDisabled || isAddressAllowed) && pickupPointCities.length > 0 && effectiveCourierService) {
+            const trimmedReceiverCity = (receiverCity || '').trim();
+            if (!trimmedReceiverCity) return;
+            if (isPickupCityManualRef.current && getValues('receiverPickUpCity')) return;
+
+            const normalizedReceiverCity = trimmedReceiverCity.toLowerCase();
+            const matchingCities = pickupPointCities.filter(
+                (item) => item.cityName.trim().toLowerCase() === normalizedReceiverCity
+            );
+
+            if (matchingCities.length === 1) {
+                const matchedCity = matchingCities[0];
+                if (getValues('receiverPickUpCity') !== matchedCity.cityName) {
+                    setValue('receiverPickUpCity', matchedCity.cityName, { shouldDirty: true });
+                    handlePickupCityChange(matchedCity.cityName);
+                }
+            }
+        }
+    }, [receiverCity, pickupPointCities, effectiveCourierService, isDisabled, isAddressAllowed, handlePickupCityChange, setValue, getValues]);
     const isCountryInCorrect = (receiverCountry, receiverZip) => {
         return (receiverCountry === 'FR' && (receiverZip >= 98000 && receiverZip <= 98099));
     }
@@ -1149,9 +1255,22 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
     const tabTitleArray = TabTitles(!!orderData?.uuid, !!(orderData?.claims && orderData.claims.length), !!(orderData?.customerReturns && orderData.customerReturns.length), !!(orderData?.tickets && orderData.tickets.length), forbiddenTabs);
     const { tabTitles, updateTabTitles, clearTabTitles, resetTabTables } = useTabsState(tabTitleArray, TabFields);
 
+    const prevTabErrorsKeyRef = useRef<string>('|');
+
     useEffect(() => {
         resetTabTables(tabTitleArray);
+        prevTabErrorsKeyRef.current = '|';
     }, [orderData]);
+
+    const { errorFields: currentErrorTabFields, warningFields: currentWarningTabFields } = extractTabFieldsFromErrors(errors);
+    const tabErrorsKey = `${[...currentErrorTabFields].sort().join(',')}|${[...currentWarningTabFields].sort().join(',')}`;
+
+    useEffect(() => {
+        if (tabErrorsKey !== prevTabErrorsKeyRef.current) {
+            prevTabErrorsKeyRef.current = tabErrorsKey;
+            updateTabTitles(currentErrorTabFields, currentWarningTabFields);
+        }
+    }, [tabErrorsKey]);
 
     const handleCreateTicket = () => {
         setShowTicketForm(true)
@@ -1239,6 +1358,35 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
         }
     }
 
+    const applyValidationErrors = useCallback((errorData: ValidateOrderResponseType) => {
+        const { fieldErrors, generalErrors, errorTabFields, warningTabFields, hasErrors } = parseValidateOrderErrors(
+            errorData,
+            {
+                isMexico: receiverCountry === 'MX',
+                isSelfCollect,
+            }
+        );
+
+        if (hasErrors) {
+            Object.entries(fieldErrors).forEach(([fieldName, { message, severity }]) => {
+                setError(fieldName as any, {
+                    type: severity === 'warning' ? 'warning' : 'manual',
+                    message,
+                });
+            });
+
+            if (errorTabFields.length > 0 || warningTabFields.length > 0) {
+                updateTabTitles(errorTabFields, warningTabFields);
+            }
+
+            if (generalErrors.length > 0) {
+                setGeneralValidationErrors(generalErrors);
+            }
+        }
+
+        return { fieldErrors, generalErrors, errorTabFields, warningTabFields, hasErrors };
+    }, [receiverCountry, isSelfCollect, setError, updateTabTitles]);
+
     const onSubmitForm = async (data) => {
         // console.log('onSubmitForm: ', data);
         // return;
@@ -1253,6 +1401,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
         }
 
         clearTabTitles();
+        setGeneralValidationErrors([]);
 
         const errorTabs: string[] = [];
 
@@ -1308,7 +1457,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
         // if (receiverCountry && receiverCountry === 'MX') {
         if (receiverCountry) {
             data.addressJSONStructure = JSON.stringify(Object.fromEntries(
-                Object.entries(data.addressFull).filter(
+                Object.entries(data.addressFull || {}).filter(
                     ([_, value]) => value !== null && value !== undefined && value !== ""
                 )));
         } else {
@@ -1328,23 +1477,122 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                 requestData.seller = data.seller;
             }
 
+            const payload = superUser && ui ? { ...requestData, ui } : requestData;
+
+            if (!isDraft) {
+                try {
+                    sendUserBrowserInfo({
+                        ...getBrowserInfo('ValidateShipmentOrder'),
+                        body: payload,
+                    });
+                } catch { }
+
+                const validateRes = await validateOrderData(payload);
+
+                if (validateRes && "status" in validateRes && validateRes?.status === 200) {
+                    const validateData = validateRes.data as ValidateOrderResponseType;
+
+                    if (validateData && typeof validateData === 'object' && 'errorMessage' in validateData && validateData.errorMessage) {
+                        const errorMessages = Array.isArray(validateData.errorMessage)
+                            ? validateData.errorMessage
+                            : [String(validateData.errorMessage)];
+                        setModalStatusInfo({
+                            statusModalType: STATUS_MODAL_TYPES.ERROR,
+                            title: "Error",
+                            subtitle: `Please, fix errors!`,
+                            text: errorMessages,
+                            onClose: closeErrorModal,
+                        });
+                        setShowStatusModal(true);
+                        return;
+                    }
+
+                    const { hasErrors } = applyValidationErrors(validateData);
+                    const isOrderValid = validateData?.orderIsValid === true || (validateData?.orderIsValid as unknown) === 'true';
+
+                    if (!isOrderValid) {
+                        if (!hasErrors && validateData?.orderIsValid === false) {
+                            setGeneralValidationErrors([{
+                                message: 'Order validation failed. Please check the order details.',
+                                severity: 'error',
+                            }]);
+                        }
+
+                        toast.warn('Order validation found errors. Please check highlighted tabs and fields.', {
+                            position: "top-right",
+                            autoClose: 3000,
+                        });
+                        return;
+                    }
+                } else if (validateRes && 'response' in validateRes) {
+                    const errResponse = validateRes.response;
+
+                    if (errResponse && 'data' in errResponse && 'errorMessage' in errResponse.data) {
+                        const errorMessages = errResponse?.data.errorMessage;
+
+                        setModalStatusInfo({
+                            statusModalType: STATUS_MODAL_TYPES.ERROR,
+                            title: "Error",
+                            subtitle: `Please, fix errors!`,
+                            text: errorMessages,
+                            onClose: closeErrorModal,
+                        });
+                        setShowStatusModal(true);
+                    }
+                    return;
+                } else {
+                    return;
+                }
+            }
+
             console.log('requestData: ', requestData);
 
             try {
-                sendUserBrowserInfo({ ...getBrowserInfo('CreateUpdateOrder'), body: superUser && ui ? { ...requestData, ui } : requestData })
+                sendUserBrowserInfo({ ...getBrowserInfo('CreateUpdateOrder'), body: payload })
             } catch { }
 
-            const res = await sendOrderData(superUser && ui ? { ...requestData, ui } : requestData);
+            const res = await sendOrderData(payload);
 
             if (res && "status" in res && res?.status === 200) {
-                //success
-                setModalStatusInfo({ statusModalType: STATUS_MODAL_TYPES.SUCCESS, title: "Success", subtitle: `Order is successfully ${orderData?.uuid ? 'edited' : 'created'}!`, onClose: closeSuccessModal })
-                setShowStatusModal(true);
+                const resData = res.data as ValidateOrderResponseType | undefined;
+
+                if (resData && typeof resData === 'object' && Array.isArray(resData.errorsArray) && resData.errorsArray.length > 0) {
+                    applyValidationErrors(resData);
+                    toast.warn('Order validation found errors. Please check highlighted tabs and fields.', {
+                        position: "top-right",
+                        autoClose: 3000,
+                    });
+                } else if (resData && typeof resData === 'object' && 'errorMessage' in resData && resData.errorMessage) {
+                    const errorMessages = Array.isArray(resData.errorMessage)
+                        ? resData.errorMessage
+                        : [String(resData.errorMessage)];
+                    setModalStatusInfo({
+                        statusModalType: STATUS_MODAL_TYPES.ERROR,
+                        title: "Error",
+                        subtitle: `Please, fix errors!`,
+                        text: errorMessages,
+                        onClose: closeErrorModal,
+                    });
+                    setShowStatusModal(true);
+                } else {
+                    //success
+                    setModalStatusInfo({ statusModalType: STATUS_MODAL_TYPES.SUCCESS, title: "Success", subtitle: `Order is successfully ${orderData?.uuid ? 'edited' : 'created'}!`, onClose: closeSuccessModal })
+                    setShowStatusModal(true);
+                }
             } else if (res && 'response' in res) {
                 const errResponse = res.response;
+                const errData = errResponse?.data as ValidateOrderResponseType | undefined;
 
-                if (errResponse && 'data' in errResponse && 'errorMessage' in errResponse.data) {
-                    const errorMessages = errResponse?.data.errorMessage;
+                if (errData && typeof errData === 'object' && Array.isArray(errData.errorsArray) && errData.errorsArray.length > 0) {
+                    applyValidationErrors(errData);
+                    toast.warn('Order validation found errors. Please check highlighted tabs and fields.', {
+                        position: "top-right",
+                        autoClose: 3000,
+                    });
+                } else if (errData && 'errorMessage' in errData && errData.errorMessage) {
+                    const errorMessages = Array.isArray(errData.errorMessage)
+                        ? errData.errorMessage
+                        : [String(errData.errorMessage)];
 
                     setModalStatusInfo({ statusModalType: STATUS_MODAL_TYPES.ERROR, title: "Error", subtitle: `Please, fix errors!`, text: errorMessages, onClose: closeErrorModal })
                     setShowStatusModal(true);
@@ -1358,6 +1606,121 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
         }
     }
 
+    const handleValidateOrder = async () => {
+        const rawData = getValues();
+        const data = { ...rawData } as any;
+
+        data.draft = false;
+        data.attachedFiles = selectedFiles;
+
+        if (!isSelfCollect) {
+            data.receiverPickUpID = '';
+            data.receiverPickUpName = '';
+            data.receiverPickUpCity = '';
+            data.receiverPickUpAddress = '';
+        }
+
+        if (receiverCountry) {
+            data.addressJSONStructure = JSON.stringify(
+                Object.fromEntries(
+                    Object.entries(data.addressFull || {}).filter(
+                        ([_, value]) => value !== null && value !== undefined && value !== ""
+                    )
+                )
+            );
+        } else {
+            data.addressJSONStructure = '';
+        }
+
+        delete data.addressFull;
+
+        clearErrors();
+        clearTabTitles();
+        setGeneralValidationErrors([]);
+
+        setIsLoading(true);
+        try {
+            const requestData: CreateOrderRequestType = {
+                token,
+                alias,
+                orderData: data,
+            };
+
+            if (data.seller) {
+                requestData.seller = data.seller;
+            }
+
+            const payload = superUser && ui ? { ...requestData, ui } : requestData;
+
+            try {
+                sendUserBrowserInfo({
+                    ...getBrowserInfo('ValidateShipmentOrder'),
+                    body: payload,
+                });
+            } catch { }
+
+            const res = await validateOrderData(payload);
+
+            if (res && "status" in res && res?.status === 200) {
+                const resData = res.data as ValidateOrderResponseType;
+                if (resData && typeof resData === 'object' && 'errorMessage' in resData && resData.errorMessage) {
+                    const errorMessages = Array.isArray(resData.errorMessage)
+                        ? resData.errorMessage
+                        : [String(resData.errorMessage)];
+                    setModalStatusInfo({
+                        statusModalType: STATUS_MODAL_TYPES.ERROR,
+                        title: "Error",
+                        subtitle: `Please, fix errors!`,
+                        text: errorMessages,
+                        onClose: closeErrorModal,
+                    });
+                    setShowStatusModal(true);
+                } else {
+                    const { hasErrors } = applyValidationErrors(resData);
+                    const isOrderValid = resData?.orderIsValid === true || (resData?.orderIsValid as unknown) === 'true';
+
+                    if (isOrderValid) {
+                        toast.success('Order is filled correctly!', {
+                            position: "top-center",
+                            autoClose: 5000,
+                        });
+                    } else {
+                        if (!hasErrors && resData?.orderIsValid === false) {
+                            setGeneralValidationErrors([{
+                                message: 'Order validation failed. Please check the order details.',
+                                severity: 'error',
+                            }]);
+                        }
+
+                        toast.warn('Order validation found errors. Please check highlighted tabs and fields.', {
+                            position: "top-right",
+                            autoClose: 3000,
+                        });
+                    }
+                }
+            } else if (res && 'response' in res) {
+                const errResponse = res.response;
+
+                if (errResponse && 'data' in errResponse && 'errorMessage' in errResponse.data) {
+                    const errorMessages = errResponse?.data.errorMessage;
+
+                    setModalStatusInfo({
+                        statusModalType: STATUS_MODAL_TYPES.ERROR,
+                        title: "Error",
+                        subtitle: `Please, fix errors!`,
+                        text: errorMessages,
+                        onClose: closeErrorModal,
+                    });
+                    setShowStatusModal(true);
+                }
+            }
+        } catch (error) {
+            console.error("Error validating order:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     const onError: SubmitErrorHandler<FieldValues> = (props) => {
         const curAction = orderData ? AccessActions.EditObject : AccessActions.CreateObject;
         if (!isActionIsAccessible(AccessObjectTypes["Orders/Fullfillment"], curAction)) {
@@ -1367,6 +1730,8 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
 
             return null;
         }
+
+        setGeneralValidationErrors([]);
 
         if (isDraft) {
             clearErrors();
@@ -1527,13 +1892,31 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                 <input autoComplete="false" name="hidden" type="text" style={{ display: 'none' }} />
                 <Tabs id='order-tabs' tabTitles={tabTitles} classNames='inside-modal'
                     notifications={orderNotifications}
-                    extraInfo={(orderData?.logisticComment || orderData?.warehouseAdditionalInfo) && isTabAllowed('Logistic comment', forbiddenTabs) ?
+                    extraInfo={((orderData?.logisticComment || orderData?.warehouseAdditionalInfo) && isTabAllowed('Logistic comment', forbiddenTabs)) || generalValidationErrors.length > 0 ?
                         <div className={styles['order-info--comments-wrapper']}>
-                            {orderData?.logisticComment ? <div className={styles['order-info--logistic-comment-wrapper']}>
+                            {isTabAllowed('Logistic comment', forbiddenTabs) && orderData?.logisticComment ? <div className={styles['order-info--logistic-comment-wrapper']}>
                                 <p className={styles['order-info--logistic-comment-text']}>{orderData?.logisticComment}</p>
                             </div> : null}
-                            {orderData?.warehouseAdditionalInfo ? <div className={styles['order-info--address-comment-wrapper']}>
+                            {isTabAllowed('Logistic comment', forbiddenTabs) && orderData?.warehouseAdditionalInfo ? <div className={styles['order-info--address-comment-wrapper']}>
                                 <p className={styles['order-info--address-comment-text']}>{orderData?.warehouseAdditionalInfo}</p>
+                            </div> : null}
+                            {generalValidationErrors.some(item => item.severity === 'error') ? <div className={styles['order-info--validation-errors-wrapper']}>
+                                {generalValidationErrors
+                                    .filter(item => item.severity === 'error')
+                                    .map((errItem, idx) => (
+                                        <p key={`validation-error-${idx}`} className={styles['order-info--validation-errors-text']}>
+                                            {errItem.message}
+                                        </p>
+                                    ))}
+                            </div> : null}
+                            {generalValidationErrors.some(item => item.severity === 'warning') ? <div className={styles['order-info--validation-warnings-wrapper']}>
+                                {generalValidationErrors
+                                    .filter(item => item.severity === 'warning')
+                                    .map((warnItem, idx) => (
+                                        <p key={`validation-warning-${idx}`} className={styles['order-info--validation-warnings-text']}>
+                                            {warnItem.message}
+                                        </p>
+                                    ))}
                             </div> : null}
                         </div> : null}>
                     {isTabAllowed('General', forbiddenTabs) ? <div key='general-tab' className='general-tab'>
@@ -1558,6 +1941,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                                 options={(orderData?.status !== 'Draft' && !!orderData) ? sellersList : sellersListActive}
                                                 placeholder={''}
                                                 errorMessage={error?.message}
+                                                isWarning={error?.type === 'warning'}
                                                 errors={errors}
                                                 disabled={isDisabled || (orderData?.status !== 'Draft' && !!orderData)}
                                                 width={WidthType.w50}
@@ -1630,8 +2014,8 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                             </h3>
                             <div className='grid-row'>
                                 <Controller
-                                    key='receiverPickUpID'
-                                    name='receiverPickUpID'
+                                    key='receiverPickUpCity'
+                                    name='receiverPickUpCity'
                                     control={control}
                                     render={(
                                         {
@@ -1639,33 +2023,72 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                             fieldState: { error }
                                         }) => (
                                         <FieldBuilder
-                                            // disabled={!!isDisabled}
                                             {...fieldProps}
                                             ref={ref}
-                                            name='receiverPickUpID'
-                                            label='ID'
-                                            fieldType={!isLoadingPickupPoints && curPickupPoints && curPickupPoints.length && createdPickupPoints.length ? FormFieldTypes.SELECT : FormFieldTypes.TEXT}
-                                            options={createdPickupPoints}
-                                            placeholder={isLoadingPickupPoints ? 'Loading pickup points...' : (curPickupPoints && curPickupPoints.length ? 'Select' : '')}
+                                            name='receiverPickUpCity'
+                                            label='City'
+                                            fieldType={!isLoadingPickupCities && pickupCityOptions.length > 0 ? FormFieldTypes.SELECT : FormFieldTypes.TEXT}
+                                            options={pickupCityOptions}
+                                            placeholder={!receiverCountry ? 'Select country first' : (isLoadingPickupCities ? 'Loading cities...' : (pickupCityOptions.length > 0 ? 'Select' : ''))}
                                             errorMessage={error?.message}
+                                            isWarning={error?.type === 'warning'}
                                             errors={errors}
-                                            disabled={isLoadingPickupPoints || (isDisabled && !((orderData?.receiverPickUpID || orderData?.receiverPickUpName) && isAddressAllowed))}
-                                            isLoading={isLoadingPickupPoints}
-                                            onChange={(selectedOption) => {
-                                                if (!selectedOption) {
-                                                    clearPickUpPointFields();
-                                                }
-                                                setSelectedPickupPoint(selectedOption as string);
-                                                fieldProps.onChange(selectedOption);
+                                            disabled={!receiverCountry || isLoadingPickupCities || (isDisabled && !((orderData?.receiverPickUpID || orderData?.receiverPickUpName) && isAddressAllowed))}
+                                            isLoading={isLoadingPickupCities}
+                                            onChange={(selectedCity) => {
+                                                const cityName = (selectedCity as string) || '';
+                                                isPickupCityManualRef.current = Boolean(cityName);
+                                                fieldProps.onChange(cityName);
+                                                handlePickupCityChange(cityName);
                                                 hasChangedAddressFields();
                                                 hasAtLeastOnePickUpPointFieldIsFilled();
                                             }}
-                                            isRequired={isSelfCollect}
                                             width={WidthType.w25}
-                                            hint={OrderHints['pickupID'] || ''}
                                             isSearchable={true}
                                         />
                                     )}
+                                />
+                                <Controller
+                                    key='receiverPickUpID'
+                                    name='receiverPickUpID'
+                                    control={control}
+                                    render={(
+                                        {
+                                            field: { ref, ...fieldProps },
+                                            fieldState: { error }
+                                        }) => {
+                                        const needsCitySelection = pickupCityOptions.length > 0 && !receiverPickUpCity;
+                                        return (
+                                            <FieldBuilder
+                                                // disabled={!!isDisabled}
+                                                {...fieldProps}
+                                                ref={ref}
+                                                name='receiverPickUpID'
+                                                label='ID'
+                                                fieldType={!isLoadingPickupPoints && curPickupPoints && curPickupPoints.length && createdPickupPoints.length ? FormFieldTypes.SELECT : FormFieldTypes.TEXT}
+                                                options={createdPickupPoints}
+                                                placeholder={needsCitySelection ? 'Select city first' : (isLoadingPickupPoints ? 'Loading pickup points...' : (curPickupPoints && curPickupPoints.length ? 'Select' : ''))}
+                                                errorMessage={error?.message}
+                                                isWarning={error?.type === 'warning'}
+                                                errors={errors}
+                                                disabled={needsCitySelection || isLoadingPickupPoints || (isDisabled && !((orderData?.receiverPickUpID || orderData?.receiverPickUpName) && isAddressAllowed))}
+                                                isLoading={isLoadingPickupPoints}
+                                                onChange={(selectedOption) => {
+                                                    if (!selectedOption) {
+                                                        clearPickUpPointFields();
+                                                    }
+                                                    setSelectedPickupPoint(selectedOption as string);
+                                                    fieldProps.onChange(selectedOption);
+                                                    hasChangedAddressFields();
+                                                    hasAtLeastOnePickUpPointFieldIsFilled();
+                                                }}
+                                                isRequired={isSelfCollect}
+                                                width={WidthType.w25}
+                                                hint={OrderHints['pickupID'] || ''}
+                                                isSearchable={true}
+                                            />
+                                        );
+                                    }}
                                     rules={{ required: atLeastOneFieldIsFilled ? "Required field" : false }}
 
                                 />
@@ -1693,6 +2116,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                                 options={currencyOptions}
                                                 placeholder=""
                                                 errorMessage={error?.message}
+                                                isWarning={error?.type === 'warning'}
                                                 errors={errors}
                                                 disabled={isDisabled}
                                                 width={WidthType.w50}
@@ -1720,6 +2144,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                                 options={currencyOptions}
                                                 placeholder=""
                                                 errorMessage={error?.message}
+                                                isWarning={error?.type === 'warning'}
                                                 errors={errors}
                                                 disabled={isDisabled}
                                                 width={WidthType.w50}
@@ -1775,7 +2200,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                 </div>
                             </div>
                             <div className={`${styles['order-info--table']} table-form-fields form-table`}>
-                                <div className={`products-wrapper${errors?.products ? ' empty-table-error' : ''}`}>
+                                <div className={`products-wrapper${errors?.products ? (errors.products.type === 'warning' ? ' empty-table-warning' : ' empty-table-error') : ''}`}>
                                     <Table
                                         columns={getProductColumns(control)}
                                         dataSource={getValues('products')?.map((field, index) => ({ key: field.product + '-' + index, ...field })) || []}
@@ -1783,7 +2208,7 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                                         rowKey="key"
                                     />
                                 </div>
-                                {errors?.products ? <p className={'error-message'}>{errors.products.message}</p> : null}
+                                {errors?.products ? <p className={errors.products.type === 'warning' ? 'warning-message' : 'error-message'}>{errors.products.message}</p> : null}
                                 <ProductsTotal productsInfo={productsTotalInfo} />
                             </div>
                         </CardWithHelpIcon>
@@ -1891,6 +2316,9 @@ const OrderFormComponent: React.FC<OrderFormType> = ({ orderData, orderParameter
                         onClick={handleEditAddressClick}
                         variant={ButtonVariant.PRIMARY}>Edit address</Button>}
                     {orderData?.uuid && orderData?.status === "In transit" && isTabAllowed('Comment to courier service', forbiddenTabs) && <Button type="button" disabled={false} onClick={handleShowCommentModal} variant={ButtonVariant.PRIMARY}>Send comment</Button>}
+                    {(!orderData?.uuid || (orderData?.canEdit && !orderData?.addressEditAllowedOnly)) && (
+                        <Button type="button" disabled={isLoading} onClick={handleValidateOrder} variant={ButtonVariant.PRIMARY}>Validate</Button>
+                    )}
                     {!isDisabled && <Button type="submit" disabled={isDisabled} variant={ButtonVariant.PRIMARY} onClick={() => setIsDraft(true)}>Save as draft</Button>}
                     {!isDisabled && <Button type="submit" disabled={isDisabled} onClick={() => setIsDraft(false)} variant={ButtonVariant.PRIMARY}>Send</Button>}
                     {isDisabled && orderData?.addressEditAllowedOnly && isAddressAllowed && isTabAllowed('Logistic comment', forbiddenTabs) && <Button type="submit" disabled={!isAddressAllowed || !addressWasChanged} onClick={() => setIsAddressChange(true)} variant={ButtonVariant.PRIMARY}>Send address</Button>}

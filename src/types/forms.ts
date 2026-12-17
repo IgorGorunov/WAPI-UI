@@ -55,6 +55,21 @@ export enum ALIGN_FLEX {
 
 export type ChangeEventType = ChangeEvent | ChangeEvent<HTMLInputElement> | ChangeEvent<HTMLTextAreaElement> | string | OptionType | E164Number;
 
+export type SubInputConfig = {
+  name?: string;
+  placeholder?: string;
+  value?: string | number;
+  type?: string;
+  step?: string | number;
+  min?: string | number;
+  max?: string | number;
+  disabled?: boolean;
+  onChange?: (value: any) => void;
+  title?: string;
+  className?: string;
+  ariaLabel?: string;
+};
+
 export type FieldPropsType<T extends FieldValues = FieldValues> = {
   classNames?: string
   key?: string
@@ -64,10 +79,17 @@ export type FieldPropsType<T extends FieldValues = FieldValues> = {
   type?: string
   placeholder?: string
   errorMessage?: string | undefined
+  isWarning?: boolean
   isSearchable?: boolean
   isFullWidth?: boolean
   width?: WidthType
   isRequired?: boolean
+  inputs?: SubInputConfig[];
+  separator?: string;
+  isCompact?: boolean;
+  min?: string | number;
+  max?: string | number;
+  step?: string | number;
   rows?: number | undefined
   count?: number | undefined
   maxLength?: number | undefined

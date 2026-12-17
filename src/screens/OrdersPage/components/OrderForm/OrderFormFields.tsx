@@ -96,6 +96,13 @@ export const GeneralFields = (newObject: boolean, orderTitles: OrdersTenantDataT
         name: 'clientOrderID',
         label: "Order ID",
         placeholder: "",
+        rules: {
+            validate: {
+                matchPattern: (v) =>
+                    !v || /^[A-Za-z0-9]+$/.test(v) || "Order ID should contain only Latin letters and digits",
+            },
+            required: "Required field",
+        },
         width: newObject ? WidthType.w50 : WidthType.w25,
         classNames: "",
         hint: OrderHints['clientOrderID'] || '',
@@ -579,17 +586,6 @@ export const PickUpPointFields = ({countries, isDisabled, isAddressAllowed, onCh
         //     disabled: isDisabled,
         //     onChange: onChangeFn,
         // },
-        {
-            fieldType: FormFieldTypes.TEXT,
-            type: "text",
-            name: 'receiverPickUpCity',
-            label: 'City',
-            placeholder: "",
-            width: WidthType.w25,
-            classNames: "",
-            disabled: isDisabled && !isAddressAllowed,
-            onChange: onChangeFn,
-        },
         {
             fieldType: FormFieldTypes.TEXT,
             type: "text",

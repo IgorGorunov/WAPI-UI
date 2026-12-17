@@ -5,7 +5,7 @@ import {TabFieldType, TabTitleType} from "@/types/tabs";
 export const useTabsState = (tabTitleArray: string[], tabFields: TabFieldType[]) => {
 
     const noErrors = useMemo(() => {
-        return tabTitleArray.map((item: string)=>({title: item, hasError: false} as TabTitleType));
+        return tabTitleArray.map((item: string)=>({title: item, hasError: false, hasWarning: false} as TabTitleType));
     }, [tabTitleArray]);
 
     const [initialState, setInitialState] = useState(noErrors);
@@ -13,7 +13,7 @@ export const useTabsState = (tabTitleArray: string[], tabFields: TabFieldType[])
 
     const [tabTitles, setTabTitles] = useState(initialState);
 
-    const updateTabTitles = useCallback((errorFields: string[]) => {
+    const updateTabTitles = useCallback((errorFields: string[], warningFields: string[] = []) => {
         const updatedState = noErrors.map(item => ({...item}));
         errorFields.forEach((errorField) => {
             const field = tabFields.find(field => field.fieldName === errorField);
@@ -23,7 +23,16 @@ export const useTabsState = (tabTitleArray: string[], tabFields: TabFieldType[])
                     state.hasError = true;
                 }
             }
-        })
+        });
+        warningFields.forEach((warningField) => {
+            const field = tabFields.find(field => field.fieldName === warningField);
+            if (field && field.tabName) {
+                const state = updatedState.find(tab=>tab.title === field.tabName);
+                if (state && !state.hasError) {
+                    state.hasWarning = true;
+                }
+            }
+        });
 
         setTabTitles(updatedState);
     }, [noErrors, tabFields]);
@@ -34,7 +43,7 @@ export const useTabsState = (tabTitleArray: string[], tabFields: TabFieldType[])
     }, [noErrors]);
 
     const resetTabTables = useCallback((newTabTitleArray: string[]) => {
-        const newInitState = newTabTitleArray.map((item: string)=>({title: item, hasError: false} as TabTitleType));
+        const newInitState = newTabTitleArray.map((item: string)=>({title: item, hasError: false, hasWarning: false} as TabTitleType));
         setInitialState(newInitState);
         setTabTitles(newInitState);
     }, []);

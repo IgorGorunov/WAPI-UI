@@ -64,10 +64,17 @@ const renderHighlightedLabel = (
  */
 const CustomSingleValue = (props: SingleValueProps<OptionType, false>) => {
     const option = props.data;
+    const titleText = option.extraInfo || option.label || "";
 
     return (
-        <components.SingleValue {...props}>
-            {option.extraInfo || option.label}
+        <components.SingleValue
+            {...props}
+            innerProps={{
+                ...props.innerProps,
+                title: titleText,
+            }}
+        >
+            {titleText}
         </components.SingleValue>
     );
 };
@@ -177,10 +184,15 @@ const filterOption = (
         : false;
 };
 
-const SelectField = forwardRef<HTMLInputElement, FieldPropsType>(
+type SelectFieldProps = FieldPropsType & {
+    isCompact?: boolean;
+};
+
+const SelectField = forwardRef<HTMLInputElement, SelectFieldProps>(
     (
         {
             classNames = '',
+            isCompact: isCompactProp,
             name,
             label = "",
             placeholder = "",
@@ -193,6 +205,7 @@ const SelectField = forwardRef<HTMLInputElement, FieldPropsType>(
             isLoading = false,
             errors,
             errorMessage,
+            isWarning = false,
             isSearchable = true,
             isClearable = true,
             hint = "",
@@ -201,6 +214,16 @@ const SelectField = forwardRef<HTMLInputElement, FieldPropsType>(
         },
         _ref: Ref<HTMLInputElement> // ref is not used by react-select directly
     ) => {
+        const isTopBar = Boolean(classNames?.includes('top-bar'));
+        const isCompact = Boolean(
+            isCompactProp ||
+            (otherProps as any)?.isCompact ||
+            classNames?.includes('compact') ||
+            isTopBar
+        );
+        const compactHeight = isTopBar ? 32 : 28;
+        const compactInnerHeight = isTopBar ? 30 : 26;
+
         const handleChange = useCallback(
             (selectedOption: OptionType | null) => {
                 if (!onChange) return;
@@ -227,7 +250,7 @@ const SelectField = forwardRef<HTMLInputElement, FieldPropsType>(
             >
                 <div
                     className={`${styles['input-select__container']} input-select__container ${classNames} ${isRequired ? styles['required'] || "required" : ""
-                        } ${isSearchable ? styles['searchable'] || "searchable" : ""} ${errorMessage ? styles['has-error'] || "has-error" : ""} ${disabled ? styles['is-disabled'] || "is-disabled" : ""
+                        } ${isSearchable ? styles['searchable'] || "searchable" : ""} ${errorMessage ? (isWarning ? styles['has-warning'] || "has-warning" : styles['has-error'] || "has-error") : ""} ${disabled ? styles['is-disabled'] || "is-disabled" : ""
                         }`}
                 >
                     {label && <label htmlFor={name}>{label}</label>}
@@ -261,19 +284,84 @@ const SelectField = forwardRef<HTMLInputElement, FieldPropsType>(
                                     ...base,
                                     zIndex: 10000,
                                 }),
-
-                                control: (base) => ({
+                                control: (base, state) => ({
                                     ...base,
-                                    minHeight: 30,
-                                    height: "auto",
-                                    alignItems: "flex-start",
+                                    ...(isCompact
+                                        ? {
+                                            minHeight: compactHeight,
+                                            height: compactHeight,
+                                            alignItems: "center",
+                                            overflow: "hidden",
+                                        }
+                                        : {
+                                            minHeight: 30,
+                                            height: "auto",
+                                            alignItems: "flex-start",
+                                        }),
+                                    ...((otherProps as any)?.styles?.control?.(base, state) || {}),
                                 }),
-                                singleValue: (base) => ({
+                                valueContainer: (base, state) => ({
                                     ...base,
-                                    whiteSpace: "normal",
-                                    overflow: "visible",
-                                    textOverflow: "unset",
+                                    ...(isCompact
+                                        ? {
+                                            padding: isTopBar ? "0 8px" : "0 6px",
+                                            height: compactInnerHeight,
+                                            maxHeight: compactInnerHeight,
+                                            display: "grid",
+                                            gridTemplateColumns: "minmax(0, 1fr)",
+                                            alignItems: "center",
+                                            overflow: "hidden",
+                                            whiteSpace: "nowrap",
+                                            minWidth: 0,
+                                        }
+                                        : {}),
+                                    ...((otherProps as any)?.styles?.valueContainer?.(base, state) || {}),
                                 }),
+                                singleValue: (base, state) => ({
+                                    ...base,
+                                    ...(isCompact
+                                        ? {
+                                            gridArea: "1 / 1 / 2 / 3",
+                                            whiteSpace: "nowrap",
+                                            overflow: "hidden",
+                                            textOverflow: "ellipsis",
+                                            maxWidth: "100%",
+                                            width: "100%",
+                                            minWidth: 0,
+                                            display: "block",
+                                            wordBreak: "normal",
+                                            lineHeight: "normal",
+                                            boxSizing: "border-box",
+                                        }
+                                        : {
+                                            whiteSpace: "normal",
+                                            overflow: "visible",
+                                            textOverflow: "unset",
+                                        }),
+                                    ...((otherProps as any)?.styles?.singleValue?.(base, state) || {}),
+                                }),
+                                input: (base, state) => ({
+                                    ...base,
+                                    ...(isCompact
+                                        ? {
+                                            gridArea: "1 / 1 / 2 / 3",
+                                            margin: 0,
+                                            padding: 0,
+                                        }
+                                        : {}),
+                                    ...((otherProps as any)?.styles?.input?.(base, state) || {}),
+                                }),
+                                indicatorsContainer: (base, state) => ({
+                                    ...base,
+                                    ...(isCompact
+                                        ? {
+                                            height: compactInnerHeight,
+                                            alignItems: "center",
+                                        }
+                                        : {}),
+                                    ...((otherProps as any)?.styles?.indicatorsContainer?.(base, state) || {}),
+                                }),
+                                ...((otherProps as any)?.styles || {}),
                             }}
                         />
                         {fieldDescription?.length ? (
@@ -282,7 +370,7 @@ const SelectField = forwardRef<HTMLInputElement, FieldPropsType>(
                             </div>)
                             : null
                         }
-                        {errorMessage && <p className={`${styles.error} error`}>{errorMessage}</p>}
+                        {errorMessage && <p className={`${styles.error} error ${isWarning ? `${styles.warning} warning` : ''}`}>{errorMessage}</p>}
                     </div>
                 </div>
             </TutorialHintTooltip>

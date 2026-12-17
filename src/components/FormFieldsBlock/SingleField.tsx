@@ -31,6 +31,7 @@ const Field: React.FC<FormFieldsBlockType> = ({ curField, control, errors, isDis
                         options={curField.options}
                         placeholder={curField.placeholder}
                         errorMessage={error?.message}
+                        isWarning={error?.type === 'warning'}
                         errors={errors}
                         isRequired={!!curField?.rules?.required || false}
                         disabled={(!!isDisabled || curField.disabled) && !curField?.notDisable}
@@ -59,6 +60,7 @@ const Field: React.FC<FormFieldsBlockType> = ({ curField, control, errors, isDis
                         options={curField.options}
                         placeholder={curField.placeholder}
                         errorMessage={error?.message}
+                        isWarning={error?.type === 'warning'}
                         errors={errors}
                         isRequired={!!curField?.rules?.required || false}
                         disabled={(!!isDisabled || curField.disabled) && !curField.notDisable}

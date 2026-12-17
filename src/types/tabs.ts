@@ -6,4 +6,5 @@ export type TabFieldType = {
 export type TabTitleType = {
     title: string;
     hasError?: boolean;
+    hasWarning?: boolean;
 }

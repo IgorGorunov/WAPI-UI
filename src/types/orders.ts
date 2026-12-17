@@ -262,6 +262,11 @@ export type OrderParamsType = {
     lastMileServices: LastMileServiceType[];
 }
 
+export type PickupPointCityType = {
+    cityId: string;
+    cityName: string;
+}
+
 export type PickupPointsType = {
     address: string;
     city: string;
@@ -388,6 +393,20 @@ export type CreateOrderRequestType = {
     alias: string;
     ui?: string;
     seller?: string;
+}
+
+export type ValidationErrorItemType = {
+    field: string;
+    error: string;
+}
+
+export type ValidateOrderResponseType = {
+    criticalErrorsBeforeCreationOrder?: ValidationErrorItemType[];
+    softErrorsInOrder?: ValidationErrorItemType[];
+    aICriticalErrors?: ValidationErrorItemType[];
+    errorsArray?: ValidationErrorItemType[];
+    orderIsValid?: boolean;
+    errorMessage?: string | string[];
 }
 
 ////// pagination ///////
