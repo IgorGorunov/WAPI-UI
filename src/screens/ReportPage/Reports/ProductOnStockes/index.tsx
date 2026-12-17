@@ -167,6 +167,17 @@ const documentColumns: ColumnDef<ProductOnStockRowType>[] = [
     {
         accessorKey: 'document',
         header: () => <Tooltip title='Movement document'>Document</Tooltip>,
+        cell: info => {
+            const writeOffReason = info.row.original?.writeOffReason?.trim();
+            return (
+                <span>
+                    {info.row.original?.document}
+                    {writeOffReason ? (
+                        <> <span className='text-bold'>(reason: {writeOffReason})</span></>
+                    ) : null}
+                </span>
+            );
+        },
         size: 90,
         maxSize: 500,
     },
@@ -240,13 +251,13 @@ export const getProductsOnStocksVariantDimensionNumber = (variant: PRODUCTS_ON_S
 export const getProductsOnStocksVariantDimensionCols = (variant: PRODUCTS_ON_STOCKS_VARIANTS) => {
     switch (variant) {
         case PRODUCTS_ON_STOCKS_VARIANTS.WAREHOUSE_PRODUCT_DOCUMENT:
-            return ['warehouse', 'product', 'period','document', 'country'];
+            return ['warehouse', 'product', 'period', 'document', 'country', 'writeOffReason'];
         case PRODUCTS_ON_STOCKS_VARIANTS.WAREHOUSE_PRODUCT:
             return ['warehouse', 'product', 'country'];
         case PRODUCTS_ON_STOCKS_VARIANTS.PRODUCT:
             return ['product'];
         default:
-            return ['warehouse', 'product', 'document'];
+            return ['warehouse', 'product', 'document', 'writeOffReason'];
     }
 }
 

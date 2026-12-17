@@ -10,6 +10,7 @@ export type ProductOnStockRowType = {
     warehouse: string;
     country: string;
     document: string;
+    writeOffReason?: string | null;
     period: string;
     damagedClosingBalance: number;
     // DamagedExpense: number;
