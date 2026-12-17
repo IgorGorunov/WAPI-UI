@@ -1,43 +1,62 @@
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import Cookie from 'js-cookie';
 import styles from './styles.module.scss';
 import { useFeedback } from '@/context/feedbackContext';
 import useAuth from '@/context/authContext';
-import { checkHasUserSubmittedFeedback } from '@/services/feedback';
+import { Routes } from '@/types/routes';
 import Icon from '@/components/Icon';
 
 /**
- * TEMPORARY FOR TESTING:
- * Set to `true` so the pop-up appears every time the user logs in on the Dashboard,
- * even if they have already submitted the feedback form.
- * Set to `false` in production to permanently hide the pop-up once the user has submitted feedback.
+ * Set to `true` during testing to show the pop-up even if the user already submitted the survey.
+ * Keep `false` in production so it permanently hides after submission.
  */
 const SHOW_POPUP_EVEN_IF_SUBMITTED = false;
 
 /**
- * Set to `true` to activate the feedback popup.
+ * Set to `true` to activate the WAPI Client Feedback Survey popup on the Dashboard.
  */
-const IS_FEEDBACK_POPUP_ENABLED = false;
+const IS_FEEDBACK_POPUP_ENABLED = true;
+
+const SESSION_DISMISSED_KEY = 'wapi_client_feedback_popup_dismissed';
+
+const SNOWFLAKES = [
+  { left: '4%', size: 4, duration: 7.2, delay: -1.4, drift: 14, opacity: 0.72 },
+  { left: '9%', size: 2.5, duration: 9.8, delay: -5.1, drift: -10, opacity: 0.48 },
+  { left: '14%', size: 5, duration: 6.4, delay: -2.8, drift: 18, opacity: 0.82 },
+  { left: '19%', size: 3, duration: 8.6, delay: -6.9, drift: -14, opacity: 0.58 },
+  { left: '24%', size: 4.5, duration: 7.5, delay: -0.9, drift: 12, opacity: 0.75 },
+  { left: '29%', size: 2.5, duration: 10.4, delay: -4.3, drift: -8, opacity: 0.45 },
+  { left: '34%', size: 5.5, duration: 6.1, delay: -3.6, drift: 16, opacity: 0.85 },
+  { left: '39%', size: 3, duration: 8.9, delay: -7.5, drift: -12, opacity: 0.55 },
+  { left: '44%', size: 4, duration: 7.1, delay: -1.9, drift: 10, opacity: 0.7 },
+  { left: '49%', size: 2.5, duration: 9.6, delay: -6.2, drift: -16, opacity: 0.48 },
+  { left: '54%', size: 5, duration: 6.6, delay: -2.1, drift: 14, opacity: 0.8 },
+  { left: '59%', size: 3.5, duration: 8.2, delay: -5.8, drift: -12, opacity: 0.62 },
+  { left: '64%', size: 4.5, duration: 7.4, delay: -0.5, drift: 16, opacity: 0.76 },
+  { left: '69%', size: 2.5, duration: 10.1, delay: -4.9, drift: -10, opacity: 0.45 },
+  { left: '74%', size: 5.5, duration: 6.3, delay: -3.2, drift: 12, opacity: 0.84 },
+  { left: '79%', size: 3, duration: 8.7, delay: -7.1, drift: -15, opacity: 0.56 },
+  { left: '84%', size: 4, duration: 7.3, delay: -1.7, drift: 14, opacity: 0.72 },
+  { left: '89%', size: 3, duration: 9.2, delay: -6.4, drift: -11, opacity: 0.52 },
+  { left: '94%', size: 5, duration: 6.8, delay: -2.6, drift: 10, opacity: 0.78 },
+  { left: '12%', size: 3, duration: 9.1, delay: -8.0, drift: 11, opacity: 0.5 },
+  { left: '27%', size: 3.5, duration: 8.3, delay: -3.9, drift: -13, opacity: 0.6 },
+  { left: '46%', size: 4, duration: 7.7, delay: -5.2, drift: 15, opacity: 0.68 },
+  { left: '62%', size: 3, duration: 9.4, delay: -1.1, drift: -9, opacity: 0.52 },
+  { left: '77%', size: 4.5, duration: 6.9, delay: -4.6, drift: 13, opacity: 0.74 },
+  { left: '91%', size: 2.5, duration: 10.6, delay: -7.8, drift: -12, opacity: 0.44 },
+];
 
 const FeedbackPopup: React.FC = () => {
-  const { isOpen: isDrawerOpen, openFeedback, isPopupDismissed, dismissPopup } = useFeedback();
-  const { userEmail, userInfo, userName, token, superUser, ui } = useAuth();
+  const router = useRouter();
+  const { isPopupDismissed, dismissPopup, hasSubmittedClientFeedback } = useFeedback();
+  const { token, superUser, ui } = useAuth();
 
   const [shouldShow, setShouldShow] = useState(false);
   const [isAnimatedVisible, setIsAnimatedVisible] = useState(false);
 
-  const cleanValue = (val?: string | null) => (val ? val.replace(/"/g, '').trim() : '');
-  const userLoginValue =
-    cleanValue(userEmail) ||
-    cleanValue(Cookie.get('userEmail')) ||
-    cleanValue(typeof window !== 'undefined' ? localStorage.getItem('userEmail') : '') ||
-    cleanValue(userInfo?.userLogin) ||
-    cleanValue(userName) ||
-    cleanValue(Cookie.get('userName')) ||
-    '';
-
-  // Superusers should only see the popup if they switched to a user.
-  // Regular users (!superUser) are always eligible to see the popup if not submitted.
+  // Superusers should only see the popup if they switched to a client user.
   const isSwitchedSuperUser = Boolean(superUser && (ui || Cookie.get('ui')));
   const isEligibleUser = !superUser || isSwitchedSuperUser;
 
@@ -45,71 +64,61 @@ const FeedbackPopup: React.FC = () => {
     let isMounted = true;
     let timer: NodeJS.Timeout;
 
-    const evaluatePopupVisibility = async () => {
-      const isDismissedInSession =
-        typeof window !== 'undefined' &&
-        sessionStorage.getItem('wapi_feedback_popup_dismissed') === 'true';
+    const isDismissedInSession =
+      typeof window !== 'undefined' &&
+      sessionStorage.getItem(SESSION_DISMISSED_KEY) === 'true';
 
-      if (!IS_FEEDBACK_POPUP_ENABLED || !isEligibleUser || isPopupDismissed || isDismissedInSession || isDrawerOpen) {
-        setIsAnimatedVisible(false);
-        setShouldShow(false);
-        return;
-      }
+    const blockedBySubmission =
+      !SHOW_POPUP_EVEN_IF_SUBMITTED && hasSubmittedClientFeedback !== false;
 
-      if (!SHOW_POPUP_EVEN_IF_SUBMITTED && userLoginValue) {
-        const alreadySubmitted = await checkHasUserSubmittedFeedback(userLoginValue);
-        if (!isMounted) return;
-        if (alreadySubmitted) {
-          if (typeof window !== 'undefined') {
-            sessionStorage.setItem('wapi_feedback_popup_dismissed', 'true');
-          }
-          setShouldShow(false);
-          return;
-        }
-      }
+    if (
+      !IS_FEEDBACK_POPUP_ENABLED ||
+      !isEligibleUser ||
+      isPopupDismissed ||
+      isDismissedInSession ||
+      blockedBySubmission
+    ) {
+      setIsAnimatedVisible(false);
+      setShouldShow(false);
+      return;
+    }
 
+    setShouldShow(true);
+    timer = setTimeout(() => {
       if (isMounted) {
-        setShouldShow(true);
-        timer = setTimeout(() => {
-          if (isMounted) {
-            setIsAnimatedVisible(true);
-          }
-        }, 120);
+        setIsAnimatedVisible(true);
       }
-    };
-
-    evaluatePopupVisibility();
+    }, 120);
 
     return () => {
       isMounted = false;
       if (timer) clearTimeout(timer);
     };
-  }, [isEligibleUser, isPopupDismissed, isDrawerOpen, userLoginValue, token, ui]);
+  }, [isEligibleUser, isPopupDismissed, hasSubmittedClientFeedback, token, ui]);
 
   const handleClose = () => {
     if (typeof window !== 'undefined') {
-      sessionStorage.setItem('wapi_feedback_popup_dismissed', 'true');
+      sessionStorage.setItem(SESSION_DISMISSED_KEY, 'true');
       sessionStorage.removeItem('wapi_show_feedback_popup_after_login');
     }
     setIsAnimatedVisible(false);
     setTimeout(() => {
       dismissPopup();
       setShouldShow(false);
-    }, 350);
+    }, 300);
   };
 
-  const handleOpenFeedbackForm = () => {
+  const handleOpenSurvey = async () => {
     if (typeof window !== 'undefined') {
-      sessionStorage.setItem('wapi_feedback_popup_dismissed', 'true');
+      sessionStorage.setItem(SESSION_DISMISSED_KEY, 'true');
       sessionStorage.removeItem('wapi_show_feedback_popup_after_login');
     }
     setIsAnimatedVisible(false);
     dismissPopup();
     setShouldShow(false);
-    openFeedback();
+    await router.push(Routes.Feedback);
   };
 
-  // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && shouldShow && !isPopupDismissed) {
@@ -120,7 +129,7 @@ const FeedbackPopup: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [shouldShow, isPopupDismissed]);
 
-  if (!IS_FEEDBACK_POPUP_ENABLED || !isEligibleUser || !shouldShow || isPopupDismissed || isDrawerOpen) {
+  if (!IS_FEEDBACK_POPUP_ENABLED || !isEligibleUser || !shouldShow || isPopupDismissed) {
     return null;
   }
 
@@ -132,7 +141,7 @@ const FeedbackPopup: React.FC = () => {
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="feedback-popup-title"
+      aria-labelledby="client-feedback-popup-title"
     >
       <div
         className={`${styles['popup-card']} ${
@@ -140,7 +149,6 @@ const FeedbackPopup: React.FC = () => {
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Button */}
         <button
           type="button"
           className={styles['close-btn']}
@@ -151,144 +159,113 @@ const FeedbackPopup: React.FC = () => {
           ✕
         </button>
 
-        {/* Visual Aurora Stage */}
-        <div className={styles['stage']}>
-          <div className={styles['stage__grid']} />
-          <div className={styles['stage__orb-blue']} />
-          <div className={styles['stage__orb-purple']} />
-          <div className={styles['stage__orb-gold']} />
-
-          {/* Floating decorative cards */}
-          <div className={styles['stage__composition']}>
-            <div className={`${styles['float-chip']} ${styles['float-chip--left']}`}>
-              {/*<span className={styles['float-chip__emoji']}>⚡</span>*/}
-              <span className={`${styles['float-chip__emoji']} ${styles['float-chip__emoji--lightning']}`}>
-                <Icon name="lightning-contour" />
-              </span>
-              <div>
-                <div className={styles['float-chip__label']}>Super Fast</div>
-                <div className={styles['float-chip__sub']}>Just 2 minutes</div>
-              </div>
-            </div>
-
-            <div className={styles['center-emblem']}>
-              <div className={styles['center-emblem__ring-1']} />
-              <div className={styles['center-emblem__ring-2']} />
-              <div className={styles['center-emblem__core']}>
-                <Icon name="questionnaire" />
-                <span className={styles['center-emblem__sparkle']}>
-                  <Icon name="star" />
-                </span>
-              </div>
-            </div>
-
-            <div className={`${styles['float-chip']} ${styles['float-chip--right']}`}>
-              {/*<span className={styles['float-chip__emoji']}>⏳</span>*/}
-              <span className={`${styles['float-chip__emoji']} ${styles['float-chip__emoji--sand-clock']}`}>
-                <Icon name="sand-clock" />
-              </span>
-              <div>
-                <div className={styles['float-chip__label']}>1 Week Only</div>
-                <div className={styles['float-chip__sub']}>Limited time</div>
-              </div>
-            </div>
+        {/* Top Banner */}
+        <div className={styles['hero']}>
+          <div className={styles['hero__pattern']} />
+          <div className={styles['hero__glow-left']} />
+          <div className={styles['hero__glow-right']} />
+          <div className={styles['hero__snow']} aria-hidden="true">
+            {SNOWFLAKES.map((flake, idx) => (
+              <span
+                key={idx}
+                className={styles['snowflake']}
+                style={
+                  {
+                    left: flake.left,
+                    width: `${flake.size}px`,
+                    height: `${flake.size}px`,
+                    animationDuration: `${flake.duration}s`,
+                    animationDelay: `${flake.delay}s`,
+                    '--snow-drift': `${flake.drift}px`,
+                    '--snow-opacity': flake.opacity,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
           </div>
 
-          <div className={styles['stage__text']}>
-            <span className={styles['eyebrow-badge']}>
-              <span className={styles['eyebrow-badge__pulse']} />
-              WE VALUE YOUR VOICE
+          <div className={styles['hero__inner']}>
+            {/*<div className={styles['hero__icon-badge']}>*/}
+            {/*  <Icon name="questionnaire" />*/}
+            {/*</div>*/}
+
+            <span className={styles['eyebrow']}>
+              <span className={styles['eyebrow__dot']} />
+              WAPI CLIENT FEEDBACK SURVEY
             </span>
-            <h2 id="feedback-popup-title" className={styles['stage__title']}>
-              Help Us Shape the Future of{' '}
-              <span className={styles['stage__title-highlight']}>WAPI UI</span>
+
+            <h2 id="client-feedback-popup-title" className={styles['hero__title']}>
+              Tell Us How WAPI Can Serve Your Business Better
             </h2>
-            <p className={styles['stage__subtitle']}>
-              We are gathering feedback on our UI features to craft a faster, smarter workspace tailored around your daily workflow.
+
+            <p className={styles['hero__subtitle']}>
+              We’d love to hear about your experience with our operations, logistics, and support
+              teams over the past three months.
             </p>
           </div>
+
+          <svg
+            className={styles['hero__snowbank']}
+            viewBox="0 0 600 40"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              className={styles['hero__snowbank-back']}
+              d="M0,26 C65,12 135,16 205,24 C275,32 340,10 420,18 C495,25 545,10 600,19 L600,40 L0,40 Z"
+            />
+            <path
+              className={styles['hero__snowbank-mid']}
+              d="M0,31 C80,22 150,14 235,26 C310,36 390,18 475,24 C535,28 570,18 600,23 L600,40 L0,40 Z"
+            />
+            <path
+              className={styles['hero__snowbank-front']}
+              d="M0,33 C55,24 115,31 185,29 C260,27 315,19 395,27 C465,34 535,21 600,28 L600,40 L0,40 Z"
+            />
+          </svg>
         </div>
 
-        {/* Lower Content Section */}
-        <div className={styles['content']}>
-          <div className={styles['bento-grid']}>
-            <div className={styles['bento-card']}>
-              <div className={styles['bento-card__badge']}>
-                {/* +temporary*/}
-                <svg xmlns="http://www.w3.org/2000/svg"
-                     width="10px" height="10px" viewBox="0 0 64 64" enable-background="new 0 0 64 64" >
-                  <path fill="#1e40af" d="M32,0C14.328,0,0,14.328,0,32s14.328,32,32,32s32-14.328,32-32S49.672,0,32,0z M42.844,42.844
-                      c-1.566,1.566-4.168,1.488-5.734-0.078l-7.934-7.934c-0.371-0.367-0.664-0.812-0.867-1.305C28.105,33.039,28,32.523,28,32V16
-                      c0-2.211,1.789-4,4-4s4,1.789,4,4v14.344l6.859,6.859C44.426,38.77,44.406,41.281,42.844,42.844z"/>
-                </svg>
-                {/* -temporary*/}
-                <span>️ ~2 MINUTES</span>
+        {/* Lower Content */}
+        <div className={styles['body']}>
+          <div className={styles['highlights']}>
+            <div className={styles['highlight-card']}>
+              <div className={styles['highlight-card__icon']}>
+                <Icon name="support" />
               </div>
-              <h3 className={styles['bento-card__title']}>Takes Only 2 Minutes</h3>
-              <p className={styles['bento-card__text']}>
-                Quick multiple-choice questions — share what slows you down and what you want to see improved first.
-              </p>
+              <div>
+                <h3 className={styles['highlight-card__title']}>Operations &amp; Support</h3>
+                <p className={styles['highlight-card__text']}>
+                  Rate Customer Operations, IT Support, and Customer Success communication.
+                </p>
+              </div>
             </div>
 
-            <div className={`${styles['bento-card']} ${styles['bento-card--warm']}`}>
-              <div className={styles['bento-card__badge']}>
-                <svg width="12px" height="12px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path fill="darkorange" d="M5.926 20.574a7.26 7.26 0 0 0 3.039 1.511c.107.035.179-.105.107-.175-2.395-2.285-1.079-4.758-.107-5.873.693-.796 1.68-2.107 1.608-3.865 0-.176.18-.317.322-.211 1.359.703 2.288 2.25 2.538 3.515.394-.386.537-.984.537-1.511 0-.176.214-.317.393-.176 1.287 1.16 3.503 5.097-.072 8.19-.071.071 0 .212.072.177a8.761 8.761 0 0 0 3.003-1.442c5.827-4.5 2.037-12.48-.43-15.116-.321-.317-.893-.106-.893.351-.036.95-.322 2.004-1.072 2.707-.572-2.39-2.478-5.105-5.195-6.441-.357-.176-.786.105-.75.492.07 3.27-2.063 5.352-3.922 8.059-1.645 2.425-2.717 6.89.822 9.808z"/></svg>
-                <span> OPEN FOR 7 DAYS</span>
+            <div className={styles['highlight-card']}>
+              <div className={styles['highlight-card__icon']}>
+                <Icon name="warehouse" />
               </div>
-              <h3 className={styles['bento-card__title']}>Available 1 Week Only</h3>
-              <p className={styles['bento-card__text']}>
-                This special survey is live for just one week. We would truly appreciate your input while it is open!
-              </p>
+              <div>
+                <h3 className={styles['highlight-card__title']}>Warehouses &amp; Logistics</h3>
+                <p className={styles['highlight-card__text']}>
+                  Share feedback on warehouses, freight forwarding, and courier delivery.
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Widget Always Available Showcase */}
-          <div className={styles['widget-showcase']}>
-            <div className={styles['widget-showcase__info']}>
-              <div className={styles['widget-showcase__heading']}>
-                <span className={styles['widget-showcase__dot']} />
-                Always Here Whenever Inspiration Strikes
-              </div>
-              <p className={styles['widget-showcase__desc']}>
-                Even after you submit your feedback, the{' '}
-                <strong>&ldquo;Feedback &amp; Wishes&rdquo;</strong> button stays available in your screen corner and profile menu in case you ever want to add more ideas!
-              </p>
-            </div>
-
-            <div
-              className={styles['widget-showcase__pill']}
-              onClick={handleOpenFeedbackForm}
-              title="Click to open feedback form"
-            >
-              <span className={styles['widget-showcase__pill-icon']}>
-                <Icon name="questionnaire" />
-              </span>
-              <span className={styles['widget-showcase__pill-text']}>
-                Feedback &amp; Wishes
-              </span>
-            </div>
+          <div className={styles['meta-strip']}>
+            <span className={styles['meta-pill']}>Takes ~3–5 minutes</span>
+            <span className={styles['meta-pill']}>Covers the past 3 months</span>
+            <span className={styles['meta-pill']}>Shapes our next priorities</span>
           </div>
 
-          {/* CTA Footer */}
           <div className={styles['footer']}>
-            <button
-              type="button"
-              className={styles['dismiss-btn']}
-              onClick={handleClose}
-            >
+            <button type="button" className={styles['dismiss-btn']} onClick={handleClose}>
               Maybe later
             </button>
 
-            <button
-              type="button"
-              className={styles['cta-btn']}
-              onClick={handleOpenFeedbackForm}
-            >
-              <span className={styles['cta-btn__shimmer']} />
-              <span className={styles['cta-btn__text']}>
-                Share My Feedback Now
-              </span>
+            <button type="button" className={styles['cta-btn']} onClick={handleOpenSurvey}>
+              <span>Take the Survey</span>
               <span className={styles['cta-btn__arrow']}>→</span>
             </button>
           </div>

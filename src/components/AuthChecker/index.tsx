@@ -46,7 +46,11 @@ const AuthChecker: React.FC<AuthCheckerPropsType> = ({ isUser = true, pageName =
                 isNavigatingRef.current = true;
                 setCanShow(false);
                 logoutRef.current();
-                await Router.push({ pathname: Routes.Login, query: Router.query || {} });
+                const nextQuery: Record<string, string | string[] | undefined> = { ...(Router.query || {}) };
+                if (Router.pathname && Router.pathname !== Routes.Dashboard && Router.pathname !== Routes.Login) {
+                    nextQuery.redirect = Router.asPath;
+                }
+                await Router.push({ pathname: Routes.Login, query: nextQuery });
             } else if (pageName && !isNavItemAccessibleRef.current(pageName)) {
                 isNavigatingRef.current = true;
                 Router.replace(Routes.Dashboard);

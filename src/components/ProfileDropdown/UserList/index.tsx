@@ -65,6 +65,7 @@ const UserList: React.FC<UserListPropsType> = ({ users, onClose }) => {
         Cookie.remove('orders-period');
         if (typeof window !== 'undefined') {
             sessionStorage.removeItem('wapi_feedback_popup_dismissed');
+            sessionStorage.removeItem('wapi_client_feedback_popup_dismissed');
             sessionStorage.setItem('wapi_show_feedback_popup_after_login', 'true');
         }
         onClose();

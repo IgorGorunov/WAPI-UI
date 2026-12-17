@@ -1,0 +1,530 @@
+@import "@/styles/devices.scss";
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Question Card (matches FeedbackDrawer style) ── */
+.question-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+
+  &:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+  }
+
+  &.is-answered {
+    border-color: rgba(61, 111, 224, 0.34);
+  }
+
+  &.has-error {
+    border-color: rgba(230, 46, 46, 0.55);
+    background-color: #fffafa;
+    box-shadow: 0 4px 16px rgba(230, 46, 46, 0.08);
+  }
+
+  @include mobile {
+    padding: 14px 14px;
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  &__titles {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+  }
+
+  &__top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--color-dark-blue, #1e293b);
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  &__hint {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-gray-blue, #64748b);
+    line-height: 1.45;
+  }
+
+  div textarea,
+  div input:not([type="checkbox"]):not([type="radio"]) {
+    border: 1.5px solid #cbd5e1;
+    box-shadow: none;
+    margin-left: 0;
+    transition: border-color 0.2s ease;
+
+    &:hover {
+      border-color: #94a3b8;
+    }
+
+    &:focus {
+      border-color: var(--color-blue, #3d6fe0);
+      box-shadow: none;
+    }
+  }
+}
+
+.question-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: all 0.25s ease;
+
+  &--done {
+    background: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+    border-color: transparent;
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(14, 116, 144, 0.28);
+  }
+}
+
+.required-star {
+  color: var(--color-red, #e62e2e);
+  margin-left: 3px;
+  font-weight: bold;
+}
+
+.optional-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.question-error-text {
+  color: var(--color-red, #e62e2e);
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  animation: fadeIn 0.2s ease;
+}
+
+/* ── Checkboxes List (uses FormBuilder Checkbox) ── */
+.checkboxes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &--grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px 12px;
+  }
+
+  :global {
+    .checkbox {
+      margin-bottom: 0;
+    }
+
+    .checkbox:not(.has-hover) {
+      padding-top: 0;
+      margin-bottom: 6px;
+    }
+
+    .checkbox.survey-checkbox-disabled {
+      opacity: 0.48;
+      pointer-events: none;
+    }
+  }
+}
+
+.exclusive-divider {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed #d5dde8;
+}
+
+.other-text {
+  margin-top: 4px;
+  padding-left: 4px;
+}
+
+/* ── Rating Row (matches FeedbackDrawer Likert tiles) ── */
+.rating-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+
+  &--6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    @include upToTablet {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @include mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rating-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--color-white, #ffffff);
+  cursor: pointer;
+  transition: all 0.25s ease;
+
+  &__number {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-dark-blue, #26334d);
+    transition: color 0.25s ease;
+  }
+
+  &__desc {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-gray-blue, #64748b);
+    text-align: center;
+    line-height: 1.25;
+    transition: color 0.25s ease;
+  }
+
+  &:hover {
+    border-color: var(--color-blue, #3d6fe0);
+    background: var(--color-blue-5, rgba(61, 111, 224, 0.06));
+
+    .rating-btn__number {
+      color: var(--color-blue, #3d6fe0);
+    }
+  }
+
+  &--active {
+    border-color: var(--color-blue, #3d6fe0);
+    background: var(--color-blue, #3d6fe0);
+    box-shadow: 0 4px 12px rgba(61, 111, 224, 0.25);
+
+    .rating-btn__number,
+    .rating-btn__desc {
+      color: var(--color-white, #ffffff);
+    }
+
+    &:hover {
+      background: var(--color-blue, #3d6fe0);
+
+      .rating-btn__number,
+      .rating-btn__desc {
+        color: var(--color-white, #ffffff);
+      }
+    }
+  }
+}
+
+/* ── Choice Cards (matches FeedbackDrawer frequency-card radio style) ── */
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  &--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @include mobile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.choice-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background-color: var(--color-white, #ffffff);
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: left;
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+  }
+
+  &__text {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--color-gray-blue, #4d5e80);
+    line-height: 1.35;
+    transition: color 0.25s ease;
+  }
+
+  &__hint {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--color-gray-blue, #7d8fb3);
+    line-height: 1.35;
+  }
+
+  &__indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    background-color: #ffffff;
+    color: var(--color-white, #ffffff);
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+
+    svg {
+      width: 12px;
+      height: 12px;
+
+      path {
+        fill: #ffffff;
+      }
+    }
+  }
+
+  &:hover {
+    background-color: var(--color-blue-5, rgba(61, 111, 224, 0.05));
+    border-color: var(--color-blue, #3d6fe0);
+    box-shadow: 0 2px 8px rgba(83, 128, 245, 0.1);
+
+    .choice-card__text {
+      color: var(--color-blue, #3d6fe0);
+    }
+  }
+
+  &--active {
+    background-color: var(--color-blue-5, rgba(61, 111, 224, 0.08));
+    border-color: var(--color-blue, #3d6fe0);
+    box-shadow: 0 2px 8px rgba(83, 128, 245, 0.14);
+
+    .choice-card__text {
+      color: var(--color-blue, #3d6fe0);
+    }
+
+    .choice-card__indicator {
+      background-color: var(--color-blue, #3d6fe0);
+      border-color: var(--color-blue, #3d6fe0);
+    }
+  }
+}
+
+/* ── Matrix Rating Table ── */
+.matrix-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 11.5px;
+  color: var(--color-gray-blue, #64748b);
+  background: #f8fafc;
+  border: 1px solid #e5eaf2;
+  border-radius: 10px;
+  padding: 9px 12px;
+
+  &__item strong {
+    color: var(--color-dark-blue, #26334d);
+  }
+}
+
+.matrix-table-wrap {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 10px;
+}
+
+.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 11px 8px;
+    border-bottom: 1px solid #edf1f7;
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  &__label-col {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-gray-blue, #64748b);
+    padding-left: 14px !important;
+  }
+
+  &__rating-col {
+    width: 56px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-dark-blue, #26334d);
+    background: #f8fafc;
+  }
+
+  &__row-label {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--color-dark-blue, #26334d);
+    padding-left: 14px !important;
+  }
+
+  &__cell {
+    text-align: center;
+  }
+
+  @include mobile {
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr {
+      display: block;
+    }
+
+    tr {
+      padding: 12px;
+      border-bottom: 1px solid #edf1f7;
+    }
+
+    td {
+      border-bottom: none;
+      padding: 4px;
+    }
+
+    &__row-label {
+      display: block;
+      padding: 0 0 10px !important;
+      font-weight: 600;
+    }
+
+    &__cell {
+      display: inline-block;
+      width: calc(100% / 6);
+    }
+  }
+}
+
+.matrix-row--error {
+  background: #fff5f5;
+}
+
+.matrix-radio {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--color-gray-blue, #64748b);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: var(--color-blue, #3d6fe0);
+    background: var(--color-blue-5, rgba(61, 111, 224, 0.06));
+    color: var(--color-blue, #3d6fe0);
+  }
+
+  &--selected {
+    border-color: var(--color-blue, #3d6fe0);
+    background: var(--color-blue, #3d6fe0);
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(61, 111, 224, 0.28);
+
+    &:hover {
+      background: var(--color-blue, #3d6fe0);
+      color: #ffffff;
+    }
+  }
+
+  @include mobile {
+    width: 100%;
+    height: 34px;
+    font-size: 12px;
+  }
+}
+
+.icon-error {
+  width: 16px;
+  height: 16px;
+
+  path {
+    fill: var(--color-error);
+  }
+}

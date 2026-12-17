@@ -42,6 +42,7 @@ const LoginForm: React.FC<LoginFormPropsType> = ({ oneTimeToken, setOneTimeToken
 
   const [docType, setDocType] = useState('');
   const [docUuid, setDocUuid] = useState('');
+  const [redirectPath, setRedirectPath] = useState('');
 
   const { setNotifications } = useNotifications();
 
@@ -49,12 +50,22 @@ const LoginForm: React.FC<LoginFormPropsType> = ({ oneTimeToken, setOneTimeToken
     const cleanQuery = getCleanParamsFromQuery(Router.query);
     const type = cleanQuery['type'];
     const uuid = cleanQuery['uuid'];
+    const rawRedirect = cleanQuery['redirect'];
 
     console.log("Login: Query", cleanQuery);
 
     if (type && uuid) {
       setDocType(type);
       setDocUuid(uuid);
+    }
+
+    if (
+      typeof rawRedirect === 'string' &&
+      rawRedirect.startsWith('/') &&
+      !rawRedirect.startsWith('//') &&
+      rawRedirect !== Routes.Login
+    ) {
+      setRedirectPath(rawRedirect);
     }
 
   }, [Router.query]);
@@ -127,6 +138,8 @@ const LoginForm: React.FC<LoginFormPropsType> = ({ oneTimeToken, setOneTimeToken
       case 'user':
         if (docType && docUuid) {
           await Router.push({ pathname: NOTIFICATION_OBJECT_TYPES[docType], query: { uuid: docUuid } })
+        } else if (redirectPath) {
+          await Router.push(redirectPath);
         } else {
           console.log("[LoginForm] setAuthData: pushing to Dashboard, token set:", !!accessToken);
           await Router.push(Routes.Dashboard);
