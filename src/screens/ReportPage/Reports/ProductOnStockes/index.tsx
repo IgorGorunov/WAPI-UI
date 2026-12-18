@@ -173,7 +173,7 @@ const documentColumns: ColumnDef<ProductOnStockRowType>[] = [
                 <span>
                     {info.row.original?.document}
                     {writeOffReason ? (
-                        <> <span className='text-bold'>(reason: {writeOffReason})</span></>
+                        <> <span className='text-bold'>({writeOffReason})</span></>
                     ) : null}
                 </span>
             );
